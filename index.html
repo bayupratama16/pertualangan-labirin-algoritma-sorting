@@ -1,0 +1,3539 @@
+<!doctype html>
+<html lang="id" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pertualangan Labirin Algoritma</title>
+    <script src="/_sdk/element_sdk.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      html,
+      body,
+      .app-container {
+        height: 100%;
+        width: 100%;
+      }
+
+      .app-container {
+        position: relative;
+        overflow-y: auto;
+      }
+
+      .maze-cell {
+        transition: all 0.2s ease;
+      }
+
+      .player {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.1);
+        }
+      }
+
+      .goal {
+        width: 80%;
+        height: 80%;
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        border-radius: 50%;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        animation: glow 1.5s ease-in-out infinite;
+        box-shadow: 0 0 20px rgba(16, 185, 129, 0.6);
+      }
+
+      @keyframes glow {
+        0%,
+        100% {
+          box-shadow: 0 0 20px rgba(16, 185, 129, 0.6);
+        }
+        50% {
+          box-shadow: 0 0 30px rgba(16, 185, 129, 0.9);
+        }
+      }
+
+      .data-item {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-weight: bold;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        animation: float 2s ease-in-out infinite;
+        cursor: grab;
+        user-select: none;
+      }
+
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-5px);
+        }
+      }
+
+      .keyboard {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 12px;
+        padding: 10px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        max-height: 45%;
+        overflow-y: auto;
+      }
+
+      .key {
+        background: white;
+        border: none;
+        border-radius: 6px;
+        padding: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        color: #333;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .key:active {
+        transform: scale(0.95);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+      }
+
+      .key:hover {
+        background: #f0f0f0;
+      }
+
+      .key.special {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+      }
+
+      .leaderboard-entry {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border-radius: 8px;
+        padding: 12px;
+        margin: 8px 0;
+        transition: all 0.3s ease;
+      }
+
+      .leaderboard-entry:hover {
+        background: rgba(255, 255, 255, 0.2);
+        transform: translateX(5px);
+      }
+
+      .comparison-slider {
+        position: relative;
+        width: 100%;
+        max-width: 900px;
+        height: 320px;
+        margin: 0 auto;
+        overflow: hidden;
+        border-radius: 16px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+      }
+
+      .slider-image {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-size: cover;
+        background-position: center;
+      }
+
+      .slider-image.after {
+        background-position: center 35%;
+      }
+
+      .slider-image.before {
+        z-index: 2;
+        clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%);
+      }
+
+      .slider-image.after {
+        z-index: 1;
+      }
+
+      .slider-handle {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 4px;
+        height: 100%;
+        background: white;
+        cursor: ew-resize;
+        z-index: 3;
+      }
+
+      .slider-handle-circle {
+        position: absolute;
+        top: 50%;
+        width: 48px;
+        height: 48px;
+        background: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        font-weight: bold;
+        color: #333;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        pointer-events: none;
+      }
+
+      .slider-handle-circle.left {
+        left: -72px;
+        transform: translateY(-50%);
+      }
+
+      .slider-handle-circle.right {
+        right: -72px;
+        transform: translateY(-50%);
+      }
+
+      .slider-label {
+        position: absolute;
+        top: 20px;
+        padding: 10px 20px;
+        background: rgba(0, 0, 0, 0.8);
+        color: white;
+        font-weight: bold;
+        font-size: 16px;
+        border-radius: 8px;
+        z-index: 4;
+        transition: opacity 0.3s ease;
+      }
+
+      .slider-label.before {
+        left: 20px;
+      }
+
+      .slider-label.after {
+        right: 20px;
+      }
+
+      .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        animation: fadeIn 0.3s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      .modal-content {
+        background: white;
+        border-radius: 20px;
+        padding: 40px;
+        max-width: 600px;
+        width: 90%;
+        max-height: 90%;
+        overflow-y: auto;
+        text-align: center;
+        animation: scaleIn 0.3s ease;
+      }
+
+      @keyframes scaleIn {
+        from {
+          transform: scale(0.8);
+          opacity: 0;
+        }
+        to {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      .dpad {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        width: 180px;
+        height: 180px;
+      }
+
+      .dpad-btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        border-radius: 12px;
+        color: white;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      }
+
+      .dpad-btn:active {
+        transform: scale(0.9);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      }
+
+      .dpad-btn:hover {
+        filter: brightness(1.1);
+      }
+
+      .dpad-center {
+        background: rgba(255, 255, 255, 0.1);
+        cursor: default;
+      }
+
+      .dpad-center:hover {
+        filter: none;
+      }
+
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        10%,
+        30%,
+        50%,
+        70%,
+        90% {
+          transform: translateX(-10px);
+        }
+        20%,
+        40%,
+        60%,
+        80% {
+          transform: translateX(10px);
+        }
+      }
+
+      .visualizer-bar {
+        transition: all 0.3s ease;
+      }
+    </style>
+    <style>
+      @view-transition {
+        navigation: auto;
+      }
+    </style>
+    <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  </head>
+  <body class="h-full">
+    <div id="app" class="app-container"></div>
+    <script>
+      const defaultConfig = {
+        background_color: "#0f172a",
+        surface_color: "#1e293b",
+        text_color: "#f1f5f9",
+        primary_action_color: "#667eea",
+        secondary_action_color: "#f093fb",
+        game_title: "Pertualangan Labirin Algoritma",
+        intro_question:
+          "Bagaimana komputer mengurutkan data dengan efisien? Algoritma adalah jawabannya!",
+        start_button_text: "Mulai Pertualangan",
+      };
+
+      let currentScreen = "intro";
+      let playerName = "";
+      let selectedCharacter = 0;
+      let gameState = {
+        level: 1,
+        score: 0,
+        time: 0,
+        collectedData: [],
+        algorithm: "merge_sort",
+        maxLevels: 5,
+        sortingPhase: false,
+      };
+
+      const characters = [
+        {
+          emoji: "🦁",
+          name: "Singa",
+          svg: `<img src="https://github.com/bayupratama16/gambar/blob/main/Singa.png?raw=true" 
+          style="width:100%; height:100%; object-fit:contain;" draggable="false">`,
+        },
+        {
+          emoji: "🐘",
+          name: "Gajah",
+          svg: `<img src="https://github.com/bayupratama16/gambar/blob/main/Gajah.png?raw=true" 
+          style="width:100%; height:100%; object-fit:contain;" draggable="false">`,
+        },
+        {
+          emoji: "🐼",
+          name: "Panda",
+          svg: `<img src="https://github.com/bayupratama16/gambar/blob/main/Panda.png?raw=true" 
+          style="width:100%; height:100%; object-fit:contain;" draggable="false">`,
+        },
+        {
+          emoji: "🦊",
+          name: "Rubah",
+          svg: `<img src="https://github.com/bayupratama16/gambar/blob/main/Rubah.png?raw=true" 
+          style="width:100%; height:100%; object-fit:contain;" draggable="false">`,
+        },
+        {
+          emoji: "🐻",
+          name: "Beruang",
+          svg: `<img src="https://github.com/bayupratama16/gambar/blob/main/Beruang.png?raw=true" 
+          style="width:100%; height:100%; object-fit:contain;" draggable="false">`,
+        },
+        {
+          emoji: "🐸",
+          name: "Katak",
+          svg: `<img src="https://github.com/bayupratama16/gambar/blob/main/Katak.png?raw=true" 
+          style="width:100%; height:100%; object-fit:contain;" draggable="false">`,
+        },
+      ];
+
+      const algorithms = [
+        {
+          id: "merge_sort",
+          name: "<em>Merge Sort</em>",
+          description: "Membagi dan mengurutkan data secara rekursif",
+        },
+        {
+          id: "quick_sort",
+          name: "<em>Quick Sort</em>",
+          description: "Memilih pivot dan mempartisi data",
+        },
+        {
+          id: "insertion_sort",
+          name: "<em>Insertion Sort</em>",
+          description: "Menyisipkan elemen ke posisi yang tepat",
+        },
+      ];
+
+      let leaderboard =
+        JSON.parse(localStorage.getItem("algorithmMazeLeaderboard")) || [];
+      let timerInterval = null;
+      let sortingTimer = null;
+      let capsLock = false;
+      let playerPosition = { x: 0, y: 0 };
+      let maze = [];
+      let dataPositions = [];
+      let sliderPosition = 50;
+      let isDraggingSlider = false;
+      let currentCellSize = 0;
+      let currentMazeSize = 0;
+
+      // ===== BACKGROUND MUSIC =====
+      let backgroundMusic = new Audio(
+        "https://raw.githubusercontent.com/bayupratama16/music/main/Maze%20Algoritma.mp3",
+      );
+      backgroundMusic.loop = true;
+      backgroundMusic.volume = 0.5; // Atur volume (0.0 - 1.0)
+
+      let musicStarted = false;
+
+      // Sistem penyimpanan data pemain (multiplayer)
+      let playerDatabase =
+        JSON.parse(localStorage.getItem("playerDatabase")) || {};
+
+      // Sistem pelacakan progres per algoritma
+      let algorithmProgress = JSON.parse(
+        localStorage.getItem("algorithmProgress"),
+      ) || {
+        merge_sort: { lastCompletedLevel: 0, totalScore: 0 },
+        quick_sort: { lastCompletedLevel: 0, totalScore: 0 },
+        insertion_sort: { lastCompletedLevel: 0, totalScore: 0 },
+      };
+
+      function generateMaze(size) {
+        const m = Array(size)
+          .fill()
+          .map(() => Array(size).fill(1));
+
+        function carve(x, y) {
+          const directions = [
+            [0, -2],
+            [2, 0],
+            [0, 2],
+            [-2, 0],
+          ].sort(() => Math.random() - 0.5);
+
+          m[y][x] = 0;
+
+          for (const [dx, dy] of directions) {
+            const nx = x + dx;
+            const ny = y + dy;
+
+            if (
+              nx >= 0 &&
+              nx < size &&
+              ny >= 0 &&
+              ny < size &&
+              m[ny][nx] === 1
+            ) {
+              m[y + dy / 2][x + dx / 2] = 0;
+              carve(nx, ny);
+            }
+          }
+        }
+
+        carve(0, 0);
+        m[0][0] = 0;
+        m[size - 1][size - 1] = 0;
+
+        if (m[size - 2][size - 1] === 1 && m[size - 1][size - 2] === 1) {
+          m[size - 2][size - 1] = 0;
+        }
+
+        return m;
+      }
+
+      function placeDataItems(maze) {
+        const positions = [];
+        const size = maze.length;
+        const dataCount = Math.min(8, Math.floor(size * size * 0.12));
+
+        for (let i = 0; i < dataCount; i++) {
+          let x, y;
+          let attempts = 0;
+          do {
+            x = Math.floor(Math.random() * size);
+            y = Math.floor(Math.random() * size);
+            attempts++;
+          } while (
+            (maze[y][x] !== 0 ||
+              (x === 0 && y === 0) ||
+              (x === size - 1 && y === size - 1) ||
+              positions.some((p) => p.x === x && p.y === y)) &&
+            attempts < 100
+          );
+
+          if (attempts < 100) {
+            const value = Math.floor(Math.random() * 90) + 10;
+            positions.push({ x, y, value, id: `data_${i}_${value}` });
+          }
+        }
+
+        return positions;
+      }
+
+      function showFeedback(message, isSuccess) {
+        const toast = document.createElement("div");
+        toast.style.position = "fixed";
+        toast.style.top = "20px";
+        toast.style.left = "50%";
+        toast.style.transform = "translateX(-50%)";
+        toast.style.padding = "12px 24px";
+        toast.style.borderRadius = "8px";
+        toast.style.background = isSuccess ? "#10b981" : "#ef4444";
+        toast.style.color = "white";
+        toast.style.fontWeight = "bold";
+        toast.style.fontSize = "14px";
+        toast.style.zIndex = "9999";
+        toast.style.boxShadow = "0 4px 12px rgba(0,0,0,0.3)";
+        toast.textContent = message;
+
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+          document.body.removeChild(toast);
+        }, 2000);
+      }
+
+      function showStatus(message, isSuccess) {
+        const statusEl = document.getElementById("statusMessage");
+        if (!statusEl) return;
+
+        statusEl.textContent = message;
+        statusEl.style.display = "block";
+        statusEl.style.background = isSuccess ? "#10b981" : "#ef4444";
+        statusEl.style.color = "white";
+      }
+
+      function showChoiceModal(title, message, choices, callback) {
+        const modal = document.createElement("div");
+        modal.className = "modal-overlay";
+        modal.innerHTML = `
+        <div class="modal-content" style="max-width: 400px;">
+          <h3 class="text-xl font-bold mb-3">${title}</h3>
+          <p class="text-base mb-4">${message}</p>
+          <div class="flex gap-3 justify-center">
+            ${choices
+              .map(
+                (choice, idx) => `
+              <button class="choice-btn" data-index="${idx}" style="background: #667eea; color: white; padding: 12px 24px; border-radius: 10px; font-weight: bold; border: none; cursor: pointer; transition: all 0.2s;">
+                ${choice}
+              </button>
+            `,
+              )
+              .join("")}
+          </div>
+        </div>
+      `;
+
+        document.body.appendChild(modal);
+
+        modal.querySelectorAll(".choice-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const index = parseInt(btn.dataset.index);
+            document.body.removeChild(modal);
+            callback(index);
+          });
+
+          btn.addEventListener(
+            "mouseenter",
+            () => (btn.style.transform = "scale(1.05)"),
+          );
+          btn.addEventListener(
+            "mouseleave",
+            () => (btn.style.transform = "scale(1)"),
+          );
+        });
+      }
+
+      function showHowToPlayModal() {
+        const modal = document.createElement("div");
+        modal.className = "modal-overlay";
+        modal.innerHTML = `
+        <div class="modal-content" style="max-width: 700px; max-height: 85%; overflow-y: auto;">
+          <h2 class="text-3xl font-bold mb-4" style="color: #667eea;">📖 Cara Bermain</h2>
+          
+          <div class="text-left space-y-4">
+            <div class="p-4 rounded-lg" style="background: rgba(102, 126, 234, 0.1); border-left: 4px solid #667eea;">
+              <h3 class="text-xl font-bold mb-2" style="color: #667eea;">🎮 Tujuan Gim</h3>
+              <p class="text-base leading-relaxed">
+                Pelajari algoritma <em>sorting</em> (<em>Merge Sort, Quick Sort, Insertion Sort</em>) sambil bermain!
+                Kumpulkan data di labirin, lalu urutkan dengan algoritma yang dipilih.
+              </p>
+            </div>
+            
+            <div class="p-4 rounded-lg" style="background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981;">
+              <h3 class="text-xl font-bold mb-2" style="color: #10b981;">🗺️ Fase 1: Labirin</h3>
+              <ul class="text-base space-y-2 list-disc list-inside">
+                <li>Gerakkan karakter dengan <strong>tombol panah</strong> atau <strong>WASD</strong></li>
+                <li>Kumpulkan <strong>semua data</strong> (angka oranye) di labirin</li>
+                <li>Menuju <strong>titik hijau</strong> (<em>finish</em>) setelah semua data terkumpul</li>
+                <li>Makin cepat selesai, makin tinggi skor!</li>
+              </ul>
+            </div>
+            
+            <div class="p-4 rounded-lg" style="background: rgba(168, 85, 247, 0.1); border-left: 4px solid #a855f7;">
+              <h3 class="text-xl font-bold mb-2" style="color: #a855f7;">🧩 Fase 2: <em>Mini Game Sorting</em></h3>
+              <p class="text-base mb-2"><strong><em>Insertion Sort</em>:</strong></p>
+              <ul class="text-sm space-y-1 list-disc list-inside mb-3">
+                <li>Klik data dari <em>pool</em> untuk sisipkan ke <em>array</em> terurut</li>
+                <li>Data otomatis disisipkan ke posisi yang tepat (<em>ascending</em>)</li>
+              </ul>
+              
+              <p class="text-base mb-2"><strong><em>Merge Sort</em>:</strong></p>
+              <ul class="text-sm space-y-1 list-disc list-inside mb-3">
+                <li><em>Fase Divide:</em> Bagi data menjadi 2 grup seimbang</li>
+                <li><em>Fase Merge:</em> Gabungkan grup kiri dan kanan dengan pilih nilai terkecil dari depan</li>
+              </ul>
+              
+              <p class="text-base mb-2"><strong><em>Quick Sort</em>:</strong></p>
+              <ul class="text-sm space-y-1 list-disc list-inside">
+                <li>Pilih 1 data sebagai pivot</li>
+                <li>Partisi data lain: < pivot ke kiri, > pivot ke kanan</li>
+              </ul>
+            </div>
+            
+            <div class="p-4 rounded-lg" style="background: rgba(239, 68, 68, 0.1); border-left: 4px solid #ef4444;">
+              <h3 class="text-xl font-bold mb-2" style="color: #ef4444;">⚠️ Perhatian!</h3>
+              <ul class="text-base space-y-2 list-disc list-inside">
+                <li>Maksimal <strong>5 kesalahan</strong> di <em>mini game sorting</em></li>
+                <li>Lebih sedikit kesalahan = skor lebih tinggi</li>
+                <li>Progres per algoritma tersimpan otomatis</li>
+                <li><em>Leaderboard multiplayer</em> - klik pemain untuk lanjutkan gim</li>
+              </ul>
+            </div>
+            
+            <div class="p-4 rounded-lg" style="background: rgba(245, 158, 11, 0.1); border-left: 4px solid #f59e0b;">
+              <h3 class="text-xl font-bold mb-2" style="color: #f59e0b;">🏆 Sistem Skor</h3>
+              <ul class="text-base space-y-2 list-disc list-inside">
+                <li>+10 poin per data terkumpul di labirin</li>
+                <li>Bonus berdasarkan kecepatan dan akurasi</li>
+                <li>Total skor tersimpan untuk semua algoritma</li>
+              </ul>
+            </div>
+          </div>
+          
+          <button id="closeHowToPlay" style="margin-top: 24px; background: #667eea; color: white; padding: 12px 32px; border-radius: 12px; font-weight: bold; border: none; cursor: pointer; transition: all 0.3s;">
+            Mengerti! 🚀
+          </button>
+        </div>
+      `;
+
+        document.body.appendChild(modal);
+
+        document
+          .getElementById("closeHowToPlay")
+          .addEventListener("click", () => {
+            document.body.removeChild(modal);
+          });
+
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) {
+            document.body.removeChild(modal);
+          }
+        });
+      }
+
+      function updateCounters() {
+        const moveEl = document.getElementById("moveCounter");
+        const mistakeEl = document.getElementById("mistakeCounter");
+
+        if (moveEl) moveEl.textContent = gameState.moves;
+        if (mistakeEl)
+          mistakeEl.textContent = `${gameState.mistakes}/${gameState.maxMistakes}`;
+
+        if (gameState.mistakes >= gameState.maxMistakes) {
+          setTimeout(() => {
+            if (sortingTimer) clearInterval(sortingTimer);
+            showModalWithVisualization(
+              false,
+              `Terlalu banyak kesalahan! (${gameState.mistakes}/${gameState.maxMistakes})`,
+              0,
+            );
+          }, 500);
+        }
+      }
+
+      function showModalWithVisualization(isSuccess, message, scoreGain) {
+        if (sortingTimer) clearInterval(sortingTimer);
+
+        const bgColor = isSuccess ? "#10b981" : "#ef4444";
+        const icon = isSuccess ? "✓" : "✗";
+        const title = isSuccess ? "BERHASIL!" : "COBA LAGI!";
+
+        const modal = document.createElement("div");
+        modal.className = "modal-overlay";
+        modal.innerHTML = `
+        <div class="modal-content" style="border: 4px solid ${bgColor};">
+          <div style="font-size: 64px; margin-bottom: 20px;">${icon}</div>
+          <h2 style="font-size: 32px; font-weight: bold; color: ${bgColor}; margin-bottom: 16px;">
+            ${title}
+          </h2>
+          <p style="font-size: 18px; color: #333; margin-bottom: 24px;">
+            ${message}
+          </p>
+          <div style="background: #f3f4f6; padding: 20px; border-radius: 12px; margin-bottom: 24px;">
+            <div style="font-size: 14px; color: #666; margin-bottom: 8px;">Skor Diperoleh</div>
+            <div style="font-size: 36px; font-weight: bold; color: ${bgColor};">+${scoreGain}</div>
+          </div>
+          <div style="display: flex; gap: 12px; justify-center; align-items: center;">
+            ${
+              isSuccess
+                ? `
+              <button id="visualizeBtn" style="flex: 1; background: #8b5cf6; color: white; padding: 12px 20px; border-radius: 12px; font-size: 15px; font-weight: bold; border: none; cursor: pointer; transition: all 0.3s;">
+                🎬 Visualisasi
+              </button>
+            `
+                : ""
+            }
+            ${
+              gameState.level < gameState.maxLevels
+                ? `
+              <button id="nextLevelModal" style="flex: 1; background: ${
+                window.elementSdk?.config?.primary_action_color ||
+                defaultConfig.primary_action_color
+              }; color: white; padding: 12px 20px; border-radius: 12px; font-size: 15px; font-weight: bold; border: none; cursor: pointer; transition: all 0.3s;">
+                Level Selanjutnya
+              </button>
+            `
+                : `
+              <button id="leaderboardModal" style="flex: 1; background: ${
+                window.elementSdk?.config?.primary_action_color ||
+                defaultConfig.primary_action_color
+              }; color: white; padding: 12px 20px; border-radius: 12px; font-size: 15px; font-weight: bold; border: none; cursor: pointer; transition: all 0.3s;">
+                Lihat Leaderboard
+              </button>
+            `
+            }
+            <button id="playAgainModal" style="flex: 1; background: ${
+              window.elementSdk?.config?.secondary_action_color ||
+              defaultConfig.secondary_action_color
+            }; color: white; padding: 12px 20px; border-radius: 12px; font-size: 15px; font-weight: bold; border: none; cursor: pointer; transition: all 0.3s;">
+              Main Lagi
+            </button>
+          </div>
+        </div>
+      `;
+
+        document.body.appendChild(modal);
+
+        const visualizeBtn = document.getElementById("visualizeBtn");
+        if (visualizeBtn) {
+          visualizeBtn.addEventListener("click", () => {
+            document.body.removeChild(modal);
+            showSortingVisualization();
+          });
+        }
+
+        const nextBtn = document.getElementById("nextLevelModal");
+        if (nextBtn) {
+          nextBtn.addEventListener("click", () => {
+            document.body.removeChild(modal);
+
+            // Simpan progres saat level berhasil diselesaikan
+            if (isSuccess) {
+              algorithmProgress[gameState.algorithm].lastCompletedLevel =
+                gameState.level;
+              algorithmProgress[gameState.algorithm].totalScore =
+                gameState.score;
+
+              // Simpan ke database pemain
+              const totalScore =
+                algorithmProgress.merge_sort.totalScore +
+                algorithmProgress.quick_sort.totalScore +
+                algorithmProgress.insertion_sort.totalScore;
+
+              playerDatabase[playerName] = {
+                algorithmProgress: JSON.parse(
+                  JSON.stringify(algorithmProgress),
+                ),
+                totalScore: totalScore,
+                lastPlayed: new Date().toISOString(),
+              };
+
+              localStorage.setItem(
+                "algorithmProgress",
+                JSON.stringify(algorithmProgress),
+              );
+              localStorage.setItem(
+                "playerDatabase",
+                JSON.stringify(playerDatabase),
+              );
+            }
+
+            gameState.level++;
+            gameState.sortingPhase = false;
+            gameState.sortingInitialized = false;
+            currentScreen = "game";
+            startGame();
+            render();
+          });
+        }
+
+        const lbBtn = document.getElementById("leaderboardModal");
+        if (lbBtn) {
+          lbBtn.addEventListener("click", () => {
+            document.body.removeChild(modal);
+            currentScreen = "leaderboard";
+            render();
+          });
+        }
+
+        const playAgainBtn = document.getElementById("playAgainModal");
+        playAgainBtn.addEventListener("click", () => {
+          document.body.removeChild(modal);
+
+          // Simpan progres jika level berhasil diselesaikan
+          if (isSuccess) {
+            algorithmProgress[gameState.algorithm].lastCompletedLevel =
+              gameState.level;
+            algorithmProgress[gameState.algorithm].totalScore = gameState.score;
+
+            // Simpan ke database pemain
+            const totalScore =
+              algorithmProgress.merge_sort.totalScore +
+              algorithmProgress.quick_sort.totalScore +
+              algorithmProgress.insertion_sort.totalScore;
+
+            playerDatabase[playerName] = {
+              algorithmProgress: JSON.parse(JSON.stringify(algorithmProgress)),
+              totalScore: totalScore,
+              lastPlayed: new Date().toISOString(),
+            };
+
+            localStorage.setItem(
+              "algorithmProgress",
+              JSON.stringify(algorithmProgress),
+            );
+            localStorage.setItem(
+              "playerDatabase",
+              JSON.stringify(playerDatabase),
+            );
+          }
+
+          gameState.sortingPhase = false;
+          gameState.sortingInitialized = false;
+          currentScreen = "game";
+          startGame();
+          render();
+        });
+      }
+
+      function showSortingVisualization() {
+        const data = [...gameState.collectedData];
+        const algo = gameState.algorithm;
+
+        const modal = document.createElement("div");
+        modal.className = "modal-overlay";
+        modal.innerHTML = `
+        <div class="modal-content" style="max-width: 900px;">
+          <h2 class="text-2xl font-bold mb-4">Visualisasi ${
+            algorithms.find((a) => a.id === algo).name
+          }</h2>
+          
+          <div class="flex justify-center gap-3 mb-4 flex-wrap text-xs">
+            <div class="flex items-center gap-2">
+              <div style="width: 20px; height: 20px; background: #3b82f6; border-radius: 4px;"></div>
+              <span class="font-semibold"><em>Unsorted</em></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <div style="width: 20px; height: 20px; background: #eab308; border-radius: 4px;"></div>
+              <span class="font-semibold"><em>Comparing</em></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <div style="width: 20px; height: 20px; background: #ef4444; border-radius: 4px;"></div>
+              <span class="font-semibold"><em>Swapping</em></span>
+            </div>
+            <div class="flex items-center gap-2">
+              <div style="width: 20px; height: 20px; background: #10b981; border-radius: 4px;"></div>
+              <span class="font-semibold"><em>Sorted</em></span>
+            </div>
+          </div>
+          
+          <div id="visualizer" style="min-height: 350px; display: flex; align-items: flex-end; justify-content: center; gap: 4px; padding: 20px; background: #1e293b; border-radius: 12px;"></div>
+          <div id="vizInfo" class="text-center mt-4 text-base font-semibold" style="min-height: 24px;"></div>
+          <button id="closeViz" style="margin-top: 20px; background: #667eea; color: white; padding: 12px 32px; border-radius: 12px; font-weight: bold; border: none; cursor: pointer;">
+            Tutup
+          </button>
+        </div>
+      `;
+
+        document.body.appendChild(modal);
+
+        document.getElementById("closeViz").addEventListener("click", () => {
+          document.body.removeChild(modal);
+        });
+
+        animateSorting(data, algo);
+      }
+
+      async function animateSorting(data, algo) {
+        const visualizer = document.getElementById("visualizer");
+        const info = document.getElementById("vizInfo");
+        const maxVal = Math.max(...data);
+
+        const COLORS = {
+          UNSORTED: "#3b82f6",
+          COMPARING: "#eab308",
+          SWAPPING: "#ef4444",
+          SORTED: "#10b981",
+        };
+
+        function renderBars(arr, states = {}) {
+          visualizer.innerHTML = arr
+            .map((val, idx) => {
+              const height = (val / maxVal) * 280;
+              let color = states[idx] || COLORS.UNSORTED;
+
+              return `<div class="visualizer-bar" style="width: ${Math.min(
+                60,
+                700 / arr.length,
+              )}px; height: ${height}px; background: ${color}; border-radius: 4px 4px 0 0; display: flex; align-items: flex-end; justify-content: center; color: white; font-weight: bold; font-size: 14px; padding-bottom: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.3); transition: all 0.3s ease;">${val}</div>`;
+            })
+            .join("");
+        }
+
+        function delay(ms) {
+          return new Promise((resolve) => setTimeout(resolve, ms));
+        }
+
+        if (algo === "insertion_sort") {
+          info.textContent =
+            "<em>Insertion Sort</em>: Menyisipkan elemen ke posisi yang tepat";
+          const arr = [...data];
+          renderBars(arr);
+          await delay(1200);
+
+          for (let i = 1; i < arr.length; i++) {
+            const key = arr[i];
+            let j = i - 1;
+
+            const states = {};
+            for (let k = 0; k < i; k++) states[k] = COLORS.SORTED;
+            states[i] = COLORS.COMPARING;
+            renderBars(arr, states);
+            info.textContent = `Memeriksa elemen ${key}...`;
+            await delay(600);
+
+            while (j >= 0 && arr[j] > key) {
+              arr[j + 1] = arr[j];
+
+              const swapStates = {};
+              for (let k = 0; k < i; k++) swapStates[k] = COLORS.SORTED;
+              swapStates[j] = COLORS.SWAPPING;
+              swapStates[j + 1] = COLORS.SWAPPING;
+              renderBars(arr, swapStates);
+              info.textContent = `Menggeser ${arr[j + 1]} ke kanan...`;
+              await delay(600);
+              j--;
+            }
+
+            arr[j + 1] = key;
+            const insertStates = {};
+            for (let k = 0; k <= i; k++) insertStates[k] = COLORS.SORTED;
+            renderBars(arr, insertStates);
+            info.textContent = `Menyisipkan ${key} di posisi yang tepat`;
+            await delay(600);
+          }
+
+          const finalStates = {};
+          arr.forEach((_, idx) => (finalStates[idx] = COLORS.SORTED));
+          renderBars(arr, finalStates);
+          info.textContent =
+            "✅ <em>Insertion Sort</em> selesai! Data terurut.";
+        } else if (algo === "merge_sort") {
+          info.textContent =
+            "<em>Merge Sort</em>: Membagi dan menggabungkan data";
+          const arr = [...data];
+          const arrStates = {};
+
+          async function mergeSort(
+            arr,
+            start = 0,
+            end = arr.length - 1,
+            depth = 0,
+          ) {
+            if (start >= end) return;
+
+            const mid = Math.floor((start + end) / 2);
+
+            for (let i = start; i <= end; i++) {
+              arrStates[i] = COLORS.COMPARING;
+            }
+            renderBars(arr, { ...arrStates });
+            info.textContent = `Membagi <em>array</em> [${start}...${end}]`;
+            await delay(800);
+
+            await mergeSort(arr, start, mid, depth + 1);
+            await mergeSort(arr, mid + 1, end, depth + 1);
+
+            await merge(arr, start, mid, end);
+          }
+
+          async function merge(arr, start, mid, end) {
+            const left = arr.slice(start, mid + 1);
+            const right = arr.slice(mid + 1, end + 1);
+
+            let i = 0,
+              j = 0,
+              k = start;
+
+            info.textContent = `Menggabungkan [${start}...${mid}] dan [${
+              mid + 1
+            }...${end}]`;
+
+            while (i < left.length && j < right.length) {
+              for (let idx = start; idx <= end; idx++) {
+                arrStates[idx] = COLORS.COMPARING;
+              }
+              arrStates[k] = COLORS.SWAPPING;
+              renderBars(arr, { ...arrStates });
+              await delay(600);
+
+              if (left[i] <= right[j]) {
+                arr[k] = left[i];
+                i++;
+              } else {
+                arr[k] = right[j];
+                j++;
+              }
+
+              arrStates[k] = COLORS.SORTED;
+              renderBars(arr, { ...arrStates });
+              await delay(600);
+              k++;
+            }
+
+            while (i < left.length) {
+              arrStates[k] = COLORS.SWAPPING;
+              renderBars(arr, { ...arrStates });
+              await delay(600);
+              arr[k] = left[i];
+              arrStates[k] = COLORS.SORTED;
+              renderBars(arr, { ...arrStates });
+              await delay(600);
+              i++;
+              k++;
+            }
+
+            while (j < right.length) {
+              arrStates[k] = COLORS.SWAPPING;
+              renderBars(arr, { ...arrStates });
+              await delay(600);
+              arr[k] = right[j];
+              arrStates[k] = COLORS.SORTED;
+              renderBars(arr, { ...arrStates });
+              await delay(600);
+              j++;
+              k++;
+            }
+          }
+
+          renderBars(arr);
+          await delay(1200);
+          await mergeSort(arr, 0, arr.length - 1);
+
+          const finalStates = {};
+          arr.forEach((_, idx) => (finalStates[idx] = COLORS.SORTED));
+          renderBars(arr, finalStates);
+          info.textContent = "✅ <em>Merge Sort</em> selesai! Data terurut.";
+        } else if (algo === "quick_sort") {
+          info.textContent =
+            "<em>Quick Sort</em>: Mempartisi berdasarkan pivot";
+          const arr = [...data];
+          const arrStates = {};
+
+          async function quickSort(arr, low, high) {
+            if (low < high) {
+              const pivotIdx = await partition(arr, low, high);
+              await quickSort(arr, low, pivotIdx - 1);
+              await quickSort(arr, pivotIdx + 1, high);
+            } else if (low === high) {
+              arrStates[low] = COLORS.SORTED;
+              renderBars(arr, { ...arrStates });
+            }
+          }
+
+          async function partition(arr, low, high) {
+            const pivot = arr[high];
+            arrStates[high] = COLORS.COMPARING;
+            renderBars(arr, { ...arrStates });
+            info.textContent = `Pivot dipilih: ${pivot}`;
+            await delay(1000);
+
+            let i = low - 1;
+
+            for (let j = low; j < high; j++) {
+              arrStates[j] = COLORS.COMPARING;
+              arrStates[high] = COLORS.COMPARING;
+              renderBars(arr, { ...arrStates });
+              info.textContent = `Membandingkan ${arr[j]} dengan pivot ${pivot}`;
+              await delay(700);
+
+              if (arr[j] < pivot) {
+                i++;
+
+                if (i !== j) {
+                  arrStates[i] = COLORS.SWAPPING;
+                  arrStates[j] = COLORS.SWAPPING;
+                  renderBars(arr, { ...arrStates });
+                  info.textContent = `Menukar ${arr[i]} dan ${arr[j]}`;
+                  await delay(700);
+
+                  [arr[i], arr[j]] = [arr[j], arr[i]];
+                  renderBars(arr, { ...arrStates });
+                  await delay(700);
+                }
+
+                arrStates[j] = COLORS.UNSORTED;
+              } else {
+                arrStates[j] = COLORS.UNSORTED;
+              }
+            }
+
+            arrStates[i + 1] = COLORS.SWAPPING;
+            arrStates[high] = COLORS.SWAPPING;
+            renderBars(arr, { ...arrStates });
+            info.textContent = `Menempatkan pivot ${pivot} di posisi yang tepat`;
+            await delay(700);
+
+            [arr[i + 1], arr[high]] = [arr[high], arr[i + 1]];
+
+            arrStates[i + 1] = COLORS.SORTED;
+            delete arrStates[high];
+            renderBars(arr, { ...arrStates });
+            await delay(700);
+
+            return i + 1;
+          }
+
+          renderBars(arr);
+          await delay(1200);
+          await quickSort(arr, 0, arr.length - 1);
+
+          const finalStates = {};
+          arr.forEach((_, idx) => (finalStates[idx] = COLORS.SORTED));
+          renderBars(arr, finalStates);
+          info.textContent = "✅ <em>Quick Sort</em> selesai! Data terurut.";
+        }
+      }
+
+      function render() {
+        const app = document.getElementById("app");
+
+        if (currentScreen === "intro") {
+          app.innerHTML = `
+          <div class="w-full h-full flex items-center justify-center px-6 py-8" style="background: linear-gradient(135deg, ${
+            window.elementSdk?.config?.background_color ||
+            defaultConfig.background_color
+          } 0%, ${
+            window.elementSdk?.config?.surface_color ||
+            defaultConfig.surface_color
+          } 100%);">
+            <div class="w-full max-w-5xl">
+              <div class="mb-8">
+                <div class="comparison-slider" id="comparisonSlider">
+                  <div class="slider-image before" id="beforeImage"></div>
+                  <div class="slider-image after" id="afterImage"></div>
+                  <div class="slider-handle" id="sliderHandle">
+                    <div class="slider-handle-circle left">◀</div>
+                    <div class="slider-handle-circle right">▶</div>
+                  </div>
+                  <div class="slider-label before">SEBELUM</div>
+                  <div class="slider-label after">SESUDAH</div>
+                </div>
+              </div>
+              <div class="text-center">
+                <h1 class="text-4xl font-bold mb-4" style="color: ${
+                  window.elementSdk?.config?.text_color ||
+                  defaultConfig.text_color
+                };">
+                  Selamat Datang di Dunia Algoritma!
+                </h1>
+                <div class="mb-4">
+                  <span class="text-sm" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 6px 16px; border-radius: 20px; font-weight: 600; display: inline-block; margin: 4px;"><em>Merge Sort</em></span>
+                  <span class="text-sm" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 6px 16px; border-radius: 20px; font-weight: 600; display: inline-block; margin: 4px;"><em>Quick Sort</em></span>
+                  <span class="text-sm" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 6px 16px; border-radius: 20px; font-weight: 600; display: inline-block; margin: 4px;"><em>Insertion Sort</em></span>
+                </div>
+                <p class="text-lg mb-6 leading-relaxed max-w-3xl mx-auto" style="color: ${
+                  window.elementSdk?.config?.text_color ||
+                  defaultConfig.text_color
+                }; opacity: 0.9;">
+                  ${
+                    window.elementSdk?.config?.intro_question ||
+                    defaultConfig.intro_question
+                  }
+                </p>
+                <button id="continueBtn" class="px-10 py-4 rounded-xl text-lg font-bold transition-all transform hover:scale-105 shadow-lg" style="background: ${
+                  window.elementSdk?.config?.primary_action_color ||
+                  defaultConfig.primary_action_color
+                }; color: white; cursor: pointer; border: none;">
+                  ${
+                    window.elementSdk?.config?.start_button_text ||
+                    defaultConfig.start_button_text
+                  }
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+          setTimeout(() => initSlider(), 100);
+
+          document
+            .getElementById("continueBtn")
+            .addEventListener("click", () => {
+              // ▶ Mulai musik hanya sekali
+              if (!musicStarted) {
+                backgroundMusic.play().catch(() => {});
+                musicStarted = true;
+              }
+
+              currentScreen = "title";
+              render();
+            });
+        } else if (currentScreen === "title") {
+          app.innerHTML = `
+          <div class="w-full h-full flex items-center justify-center px-6 py-4" style="background: linear-gradient(135deg, ${
+            window.elementSdk?.config?.background_color ||
+            defaultConfig.background_color
+          } 0%, ${
+            window.elementSdk?.config?.surface_color ||
+            defaultConfig.surface_color
+          } 100%); position: relative;">
+            <button id="backBtn" style="position: absolute; top: 20px; left: 20px; background: #1e293b; color: white; padding: 10px 20px; border-radius: 10px; font-weight: bold; border: none; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 8px rgba(0,0,0,0.3);">
+              ← Kembali
+            </button>
+            <div class="w-full max-w-4xl">
+              <div class="text-center mb-6">
+                <h1 class="text-4xl font-bold mb-6" style="color: ${
+                  window.elementSdk?.config?.text_color ||
+                  defaultConfig.text_color
+                };">
+                  ${
+                    window.elementSdk?.config?.game_title ||
+                    defaultConfig.game_title
+                  }
+                </h1>
+                
+                <div class="mb-6">
+                  <p class="text-sm font-semibold mb-3" style="color: ${
+                    window.elementSdk?.config?.text_color ||
+                    defaultConfig.text_color
+                  };">Pilih Karakter Hewan</p>
+                  <div class="flex justify-center gap-4 flex-wrap">
+                    ${characters
+                      .map(
+                        (char, index) => `
+                      <div style="text-align: center; cursor: pointer; transition: all 0.3s; transform: ${
+                        index === selectedCharacter ? "scale(1.15)" : "scale(1)"
+                      }; filter: ${
+                        index === selectedCharacter
+                          ? "drop-shadow(0 8px 16px rgba(102, 126, 234, 0.6))"
+                          : "drop-shadow(0 4px 8px rgba(0,0,0,0.3))"
+                      };" data-char="${index}" class="character-card">
+                        <div style="width: 100px; height: 100px; margin: 0 auto;">
+                          ${char.svg}
+                        </div>
+                        <p style="color: ${
+                          window.elementSdk?.config?.text_color ||
+                          defaultConfig.text_color
+                        }; font-size: 11px; margin-top: 8px; font-weight: 600;">${
+                          char.name
+                        }</p>
+                      </div>
+                    `,
+                      )
+                      .join("")}
+                  </div>
+                </div>
+                
+                <div class="mb-6 max-w-md mx-auto">
+                  <label class="block text-base font-semibold mb-2" style="color: ${
+                    window.elementSdk?.config?.text_color ||
+                    defaultConfig.text_color
+                  };">
+                    Nama Pemain
+                  </label>
+                  <input id="playerNameInput" type="text" readonly value="${playerName}" placeholder="Ketuk untuk memasukkan nama" class="w-full px-4 py-3 rounded-xl text-center text-lg font-semibold cursor-pointer" style="background: ${
+                    window.elementSdk?.config?.surface_color ||
+                    defaultConfig.surface_color
+                  }; color: ${
+                    window.elementSdk?.config?.text_color ||
+                    defaultConfig.text_color
+                  }; border: 3px solid ${
+                    window.elementSdk?.config?.primary_action_color ||
+                    defaultConfig.primary_action_color
+                  };">
+                </div>
+              
+                <div class="flex gap-3 justify-center">
+                  <button id="startBtn" class="px-10 py-4 rounded-xl text-lg font-bold transition-all transform shadow-lg ${
+                    playerName.trim() === ""
+                      ? "opacity-50 cursor-not-allowed"
+                      : "hover:scale-105"
+                  }" style="background: ${
+                    window.elementSdk?.config?.primary_action_color ||
+                    defaultConfig.primary_action_color
+                  }; color: white; border: none;" ${
+                    playerName.trim() === "" ? "disabled" : ""
+                  }>
+                    Pilih Algoritma
+                  </button>
+                  <button id="leaderboardBtnTitle" class="px-10 py-4 rounded-xl text-lg font-bold transition-all transform shadow-lg hover:scale-105" style="background: ${
+                    window.elementSdk?.config?.secondary_action_color ||
+                    defaultConfig.secondary_action_color
+                  }; color: white; border: none; cursor: pointer;">
+                    <em>Leaderboard</em>
+                  </button>
+                </div>
+                
+                <div id="keyboardContainer" class="mt-6 hidden"></div>
+              </div>
+            </div>
+          </div>
+        `;
+
+          document.getElementById("backBtn").addEventListener("click", () => {
+            currentScreen = "intro";
+            render();
+          });
+
+          document.querySelectorAll(".character-card").forEach((card) => {
+            card.addEventListener("click", () => {
+              selectedCharacter = parseInt(card.dataset.char);
+              render();
+            });
+          });
+
+          const nameInput = document.getElementById("playerNameInput");
+          const keyboardContainer =
+            document.getElementById("keyboardContainer");
+
+          nameInput.addEventListener("click", () => {
+            keyboardContainer.classList.toggle("hidden");
+            if (!keyboardContainer.classList.contains("hidden")) {
+              renderKeyboard();
+            }
+          });
+
+          const startBtn = document.getElementById("startBtn");
+          if (playerName.trim() !== "") {
+            startBtn.addEventListener("click", () => {
+              // Muat data pemain jika sudah ada
+              if (playerDatabase[playerName]) {
+                algorithmProgress =
+                  playerDatabase[playerName].algorithmProgress;
+                gameState.score = playerDatabase[playerName].totalScore || 0;
+              } else {
+                // Pemain baru
+                algorithmProgress = {
+                  merge_sort: { lastCompletedLevel: 0, totalScore: 0 },
+                  quick_sort: { lastCompletedLevel: 0, totalScore: 0 },
+                  insertion_sort: { lastCompletedLevel: 0, totalScore: 0 },
+                };
+                gameState.score = 0;
+              }
+              currentScreen = "algorithm";
+              render();
+            });
+          }
+
+          const leaderboardBtn = document.getElementById("leaderboardBtnTitle");
+          if (leaderboardBtn) {
+            leaderboardBtn.addEventListener("click", () => {
+              currentScreen = "leaderboard";
+              render();
+            });
+          }
+        } else if (currentScreen === "algorithm") {
+          app.innerHTML = `
+          <div class="w-full h-full flex items-center justify-center px-6 py-4" style="background: linear-gradient(135deg, ${
+            window.elementSdk?.config?.background_color ||
+            defaultConfig.background_color
+          } 0%, ${
+            window.elementSdk?.config?.surface_color ||
+            defaultConfig.surface_color
+          } 100%); position: relative;">
+            <button id="backToTitleBtn" style="position: absolute; top: 20px; left: 20px; background: #1e293b; color: white; padding: 10px 20px; border-radius: 10px; font-weight: bold; border: none; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 8px rgba(0,0,0,0.3);">
+              ← Kembali
+            </button>
+            <button id="howToPlayBtn" style="position: absolute; top: 20px; right: 20px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 10px 20px; border-radius: 10px; font-weight: bold; border: none; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 8px rgba(0,0,0,0.3);">
+              📖 Cara Bermain
+            </button>
+            <div class="w-full max-w-5xl">
+              <h2 class="text-3xl font-bold mb-6 text-center" style="color: ${
+                window.elementSdk?.config?.text_color ||
+                defaultConfig.text_color
+              };">
+                Pilih Algoritma <em>Sorting</em>
+              </h2>
+              <div class="grid grid-cols-3 gap-4">
+                ${algorithms
+                  .map((algo) => {
+                    const progress = algorithmProgress[algo.id];
+                    const hasProgress = progress.lastCompletedLevel > 0;
+
+                    return `
+                    <div class="algorithm-card p-5 rounded-xl cursor-pointer transition-all transform hover:scale-105" style="background: ${
+                      window.elementSdk?.config?.surface_color ||
+                      defaultConfig.surface_color
+                    }; border: 3px solid transparent; position: relative;" data-algo="${
+                      algo.id
+                    }">
+                      ${
+                        hasProgress
+                          ? `
+                        <div style="position: absolute; top: 8px; right: 8px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
+                          ✓ Level ${progress.lastCompletedLevel}
+                        </div>
+                      `
+                          : ""
+                      }
+                      <h3 class="text-xl font-bold mb-2" style="color: ${
+                        window.elementSdk?.config?.primary_action_color ||
+                        defaultConfig.primary_action_color
+                      };">
+                        <em>${algo.name}</em>
+                      </h3>
+                      <p class="text-sm" style="color: ${
+                        window.elementSdk?.config?.text_color ||
+                        defaultConfig.text_color
+                      }; opacity: 0.8;">
+                        ${algo.description}
+                      </p>
+                      ${
+                        hasProgress
+                          ? `
+                        <div class="mt-3 text-xs font-semibold" style="color: ${
+                          window.elementSdk?.config?.primary_action_color ||
+                          defaultConfig.primary_action_color
+                        };">
+                          Skor: ${progress.totalScore}
+                        </div>
+                      `
+                          : ""
+                      }
+                    </div>
+                  `;
+                  })
+                  .join("")}
+              </div>
+            </div>
+          </div>
+        `;
+
+          document
+            .getElementById("backToTitleBtn")
+            .addEventListener("click", () => {
+              currentScreen = "title";
+              render();
+            });
+
+          document
+            .getElementById("howToPlayBtn")
+            .addEventListener("click", () => {
+              showHowToPlayModal();
+            });
+
+          document.querySelectorAll(".algorithm-card").forEach((card) => {
+            card.addEventListener("click", () => {
+              const selectedAlgo = card.dataset.algo;
+              const progress = algorithmProgress[selectedAlgo];
+
+              // Cek apakah pemain sudah menyelesaikan level di algoritma ini
+              if (progress.lastCompletedLevel > 0) {
+                showChoiceModal(
+                  "🎮 Progres Ditemukan!",
+                  `Anda sudah menyelesaikan Level ${
+                    progress.lastCompletedLevel
+                  } di ${
+                    algorithms.find((a) => a.id === selectedAlgo).name
+                  }.\nApakah Anda ingin melanjutkan atau mulai ulang?`,
+                  [
+                    "📖 Lanjutkan Level " + (progress.lastCompletedLevel + 1),
+                    "🔄 Mulai Ulang Level 1",
+                  ],
+                  (choice) => {
+                    gameState.algorithm = selectedAlgo;
+                    if (choice === 0) {
+                      // Lanjutkan ke level berikutnya
+                      gameState.level = progress.lastCompletedLevel + 1;
+                      gameState.score = progress.totalScore;
+                    } else {
+                      // Mulai ulang dari level 1
+                      gameState.level = 1;
+                      gameState.score = 0;
+                      // Reset progress untuk algoritma ini
+                      algorithmProgress[selectedAlgo] = {
+                        lastCompletedLevel: 0,
+                        totalScore: 0,
+                      };
+                      localStorage.setItem(
+                        "algorithmProgress",
+                        JSON.stringify(algorithmProgress),
+                      );
+                    }
+                    currentScreen = "game";
+                    startGame();
+                    render();
+                  },
+                );
+              } else {
+                // Mulai dari awal jika belum ada progres
+                gameState.algorithm = selectedAlgo;
+                gameState.level = 1;
+                gameState.score = 0;
+                currentScreen = "game";
+                startGame();
+                render();
+              }
+            });
+
+            card.addEventListener("mouseenter", () => {
+              card.style.borderColor =
+                window.elementSdk?.config?.primary_action_color ||
+                defaultConfig.primary_action_color;
+            });
+
+            card.addEventListener("mouseleave", () => {
+              card.style.borderColor = "transparent";
+            });
+          });
+        } else if (currentScreen === "game") {
+          if (gameState.sortingPhase) {
+            renderSortingGame();
+          } else {
+            renderMazeGame();
+          }
+        } else if (currentScreen === "leaderboard") {
+          // Buat leaderboard dari database pemain
+          const validLeaderboard = Object.keys(playerDatabase)
+            .map((name) => ({
+              name: name,
+              score: playerDatabase[name].totalScore || 0,
+              lastPlayed:
+                playerDatabase[name].lastPlayed || new Date().toISOString(),
+            }))
+            .filter((entry) => entry.score > 0)
+            .sort((a, b) => b.score - a.score);
+
+          app.innerHTML = `
+          <div class="w-full h-full flex items-center justify-center px-6 py-4" style="background: linear-gradient(135deg, ${
+            window.elementSdk?.config?.background_color ||
+            defaultConfig.background_color
+          } 0%, ${
+            window.elementSdk?.config?.surface_color ||
+            defaultConfig.surface_color
+          } 100%); position: relative;">
+            <button id="backToCharacterBtn" style="position: absolute; top: 20px; left: 20px; background: #1e293b; color: white; padding: 10px 20px; border-radius: 10px; font-weight: bold; border: none; cursor: pointer; transition: all 0.3s; box-shadow: 0 4px 8px rgba(0,0,0,0.3);">
+              ← Kembali
+            </button>
+            <div class="w-full max-w-3xl">
+              <h1 class="text-4xl font-bold mb-6 text-center" style="color: ${
+                window.elementSdk?.config?.text_color ||
+                defaultConfig.text_color
+              };">
+                🏆 Leaderboard <span style="font-size: 18px; opacity: 0.7;">(Multiplayer)</span>
+              </h1>
+              ${
+                validLeaderboard.length === 0
+                  ? `
+                <div class="text-center mb-6">
+                  <p class="text-lg" style="color: ${
+                    window.elementSdk?.config?.text_color ||
+                    defaultConfig.text_color
+                  }; opacity: 0.7;">
+                    Belum ada pemain dengan skor.<br>Mainkan permainan dan raih skor tertinggi!
+                  </p>
+                </div>
+              `
+                  : `
+                <div class="mb-4 text-center">
+                  <p class="text-sm" style="color: ${
+                    window.elementSdk?.config?.text_color ||
+                    defaultConfig.text_color
+                  }; opacity: 0.8;">
+                    💡 Klik pada pemain untuk main dengan data mereka
+                  </p>
+                </div>
+                <div class="space-y-2 mb-6" style="max-height: 60%; overflow-y: auto;">
+                  ${validLeaderboard
+                    .slice(0, 15)
+                    .map(
+                      (entry, index) => `
+                    <div class="leaderboard-entry flex items-center justify-between cursor-pointer player-card" data-player="${
+                      entry.name
+                    }" style="transition: all 0.3s;">
+                      <div class="flex items-center gap-3">
+                        <span class="text-2xl font-bold" style="color: ${
+                          window.elementSdk?.config?.primary_action_color ||
+                          defaultConfig.primary_action_color
+                        };">
+                          ${index + 1}
+                        </span>
+                        <div>
+                          <div class="text-lg font-semibold" style="color: ${
+                            window.elementSdk?.config?.text_color ||
+                            defaultConfig.text_color
+                          };">
+                            ${entry.name}
+                          </div>
+                          <div class="text-xs" style="color: ${
+                            window.elementSdk?.config?.text_color ||
+                            defaultConfig.text_color
+                          }; opacity: 0.6;">
+                            Terakhir bermain: ${new Date(
+                              entry.lastPlayed,
+                            ).toLocaleDateString("id-ID")}
+                          </div>
+                        </div>
+                      </div>
+                      <div class="text-right">
+                        <div class="text-xl font-bold" style="color: ${
+                          window.elementSdk?.config?.primary_action_color ||
+                          defaultConfig.primary_action_color
+                        };">
+                          ${entry.score}
+                        </div>
+                        <div class="text-xs" style="color: ${
+                          window.elementSdk?.config?.text_color ||
+                          defaultConfig.text_color
+                        }; opacity: 0.7;">
+                          Klik untuk main →
+                        </div>
+                      </div>
+                    </div>
+                  `,
+                    )
+                    .join("")}
+                </div>
+              `
+              }
+              <div class="flex gap-4 justify-center">
+                <button id="playAgainBtn" class="px-8 py-3 rounded-xl text-lg font-bold transition-all transform hover:scale-105" style="background: ${
+                  window.elementSdk?.config?.primary_action_color ||
+                  defaultConfig.primary_action_color
+                }; color: white; border: none; cursor: pointer;">
+                  Main Lagi
+                </button>
+                <button id="homeBtn" class="px-8 py-3 rounded-xl text-lg font-bold transition-all transform hover:scale-105" style="background: ${
+                  window.elementSdk?.config?.secondary_action_color ||
+                  defaultConfig.secondary_action_color
+                }; color: white; border: none; cursor: pointer;">
+                  Ke Beranda
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+          const backBtn = document.getElementById("backToCharacterBtn");
+          if (backBtn) {
+            backBtn.addEventListener("click", () => {
+              currentScreen = "title";
+              render();
+            });
+          }
+
+          document.querySelectorAll(".player-card").forEach((card) => {
+            card.addEventListener("click", () => {
+              const selectedPlayer = card.dataset.player;
+              showChoiceModal(
+                "🎮 Pilih Mode Bermain",
+                `Bermain sebagai ${selectedPlayer}. Pilih mode:`,
+                ["📖 Lanjutkan Progres", "🔄 Main Ulang (Reset)"],
+                (choice) => {
+                  playerName = selectedPlayer;
+                  if (choice === 0) {
+                    // Lanjutkan progres
+                    algorithmProgress =
+                      playerDatabase[selectedPlayer].algorithmProgress;
+                    gameState.score =
+                      playerDatabase[selectedPlayer].totalScore || 0;
+                  } else {
+                    // Reset progres
+                    algorithmProgress = {
+                      merge_sort: { lastCompletedLevel: 0, totalScore: 0 },
+                      quick_sort: { lastCompletedLevel: 0, totalScore: 0 },
+                      insertion_sort: { lastCompletedLevel: 0, totalScore: 0 },
+                    };
+                    gameState.score = 0;
+                    playerDatabase[selectedPlayer] = {
+                      algorithmProgress: algorithmProgress,
+                      totalScore: 0,
+                      lastPlayed: new Date().toISOString(),
+                    };
+                    localStorage.setItem(
+                      "playerDatabase",
+                      JSON.stringify(playerDatabase),
+                    );
+                  }
+                  currentScreen = "algorithm";
+                  render();
+                },
+              );
+            });
+
+            card.addEventListener("mouseenter", () => {
+              card.style.background = "rgba(102, 126, 234, 0.2)";
+              card.style.transform = "translateX(8px) scale(1.02)";
+            });
+
+            card.addEventListener("mouseleave", () => {
+              card.style.background = "rgba(255, 255, 255, 0.1)";
+              card.style.transform = "translateX(5px)";
+            });
+          });
+
+          document
+            .getElementById("playAgainBtn")
+            .addEventListener("click", () => {
+              currentScreen = "algorithm";
+              render();
+            });
+
+          document.getElementById("homeBtn").addEventListener("click", () => {
+            currentScreen = "intro";
+            render();
+          });
+        }
+      }
+
+      function initSlider() {
+        const beforeImage = document.getElementById("beforeImage");
+        const afterImage = document.getElementById("afterImage");
+        const beforeLabel = document.querySelector(".slider-label.before");
+        const afterLabel = document.querySelector(".slider-label.after");
+
+        beforeImage.style.backgroundImage = `url('https://github.com/bayupratama16/gambar/blob/main/ChatGPT%20Image%20Jan%207,%202026,%2010_12_12%20AM.png?raw=true')`;
+        afterImage.style.backgroundImage = `url('https://github.com/bayupratama16/gambar/blob/main/ChatGPT%20Image%20Jan%207,%202026,%2010_12_25%20AM.png?raw=true')`;
+
+        const slider = document.getElementById("comparisonSlider");
+        const handle = document.getElementById("sliderHandle");
+
+        function updateSlider(position) {
+          sliderPosition = Math.max(0, Math.min(100, position));
+          beforeImage.style.clipPath = `polygon(0 0, ${sliderPosition}% 0, ${sliderPosition}% 100%, 0 100%)`;
+          handle.style.left = `${sliderPosition}%`;
+
+          // Sembunyikan label SEBELUM jika slider di kiri (< 15%)
+          if (beforeLabel) {
+            beforeLabel.style.opacity = sliderPosition < 15 ? "0" : "1";
+          }
+
+          // Sembunyikan label SESUDAH jika slider di kanan (> 85%)
+          if (afterLabel) {
+            afterLabel.style.opacity = sliderPosition > 85 ? "0" : "1";
+          }
+        }
+
+        handle.addEventListener("mousedown", (e) => {
+          isDraggingSlider = true;
+          e.preventDefault();
+        });
+
+        document.addEventListener("mousemove", (e) => {
+          if (isDraggingSlider && slider) {
+            const rect = slider.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const position = (x / rect.width) * 100;
+            updateSlider(position);
+          }
+        });
+
+        document.addEventListener("mouseup", () => {
+          isDraggingSlider = false;
+        });
+
+        slider.addEventListener("click", (e) => {
+          if (e.target !== handle) {
+            const rect = slider.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const position = (x / rect.width) * 100;
+            updateSlider(position);
+          }
+        });
+
+        handle.addEventListener("touchstart", (e) => {
+          isDraggingSlider = true;
+          e.preventDefault();
+        });
+
+        document.addEventListener("touchmove", (e) => {
+          if (isDraggingSlider && slider) {
+            const rect = slider.getBoundingClientRect();
+            const x = e.touches[0].clientX - rect.left;
+            const position = (x / rect.width) * 100;
+            updateSlider(position);
+          }
+        });
+
+        document.addEventListener("touchend", () => {
+          isDraggingSlider = false;
+        });
+
+        updateSlider(50);
+      }
+
+      function renderMazeGame() {
+        const baseSizes = [11, 13, 15, 17, 19];
+        currentMazeSize = baseSizes[Math.min(gameState.level - 1, 4)];
+
+        const availableHeight = window.innerHeight * 0.8;
+        const rightPanelWidth = 320;
+        const horizontalPadding = 32; // px-4 kiri + kanan (16 + 16)
+        const availableWidth =
+          window.innerWidth - rightPanelWidth - horizontalPadding;
+
+        currentCellSize = Math.floor(
+          Math.min(availableHeight, availableWidth) / currentMazeSize,
+        );
+
+        app.innerHTML = `
+        <div class="w-full h-full flex flex-col px-4 py-3" style="background: ${
+          window.elementSdk?.config?.background_color ||
+          defaultConfig.background_color
+        };">
+          <div class="flex justify-between items-center mb-2">
+            <button id="backToAlgoBtn" style="background: #1e293b; color: white; padding: 8px 16px; border-radius: 8px; font-weight: bold; border: none;
+              cursor: pointer; transition: all 0.3s; box-shadow: 0 2px 6px rgba(0,0,0,0.3); font-size: 14px;">
+              ← Kembali
+            </button>
+            <div class="flex gap-4">
+              <div class="px-3 py-2 rounded-lg text-sm" style="background: ${
+                window.elementSdk?.config?.surface_color ||
+                defaultConfig.surface_color
+              };">
+                <span class="font-bold" style="color: ${
+                  window.elementSdk?.config?.text_color ||
+                  defaultConfig.text_color
+                };">Level: ${gameState.level}/${gameState.maxLevels}</span>
+              </div>
+              <div class="px-3 py-2 rounded-lg text-sm" style="background: ${
+                window.elementSdk?.config?.surface_color ||
+                defaultConfig.surface_color
+              };">
+                <span class="font-bold" style="color: ${
+                  window.elementSdk?.config?.text_color ||
+                  defaultConfig.text_color
+                };">Skor: ${gameState.score}</span>
+              </div>
+              
+            </div>
+            <div class="px-3 py-2 rounded-lg text-sm" style="background: ${
+              window.elementSdk?.config?.surface_color ||
+              defaultConfig.surface_color
+            };">
+              <span class="font-semibold" style="color: ${
+                window.elementSdk?.config?.primary_action_color ||
+                defaultConfig.primary_action_color
+              };">
+                <em>${
+                  algorithms.find((a) => a.id === gameState.algorithm).name
+                }</em>
+              </span>
+            </div>
+          </div>
+          
+          <div class="mb-2 p-3 rounded-xl"
+              style="background: ${
+                window.elementSdk?.config?.surface_color ||
+                defaultConfig.surface_color
+              };">
+            <div class="flex justify-between items-center">
+              <h3 class="text-sm font-bold"
+                  style="color: ${
+                    window.elementSdk?.config?.text_color ||
+                    defaultConfig.text_color
+                  };">
+                Data: 
+                <span id="collectedCount">
+                  ${gameState.collectedData.length}
+                </span>
+                /
+                <span id="totalDataCount">
+                  ${dataPositions.length}
+                </span>
+              </h3>
+            </div>
+          </div>
+          
+          <div class="flex-1 flex">
+
+          <!-- AREA MAZE (75%) -->
+          <div class="flex-1 flex items-center justify-start">
+            <div id="mazeContainer"
+                style="display: inline-grid; 
+                        grid-template-columns: repeat(${currentMazeSize}, ${currentCellSize}px);
+                        gap: 2px;">
+            </div>
+          </div>
+
+          <!-- PANEL KANAN (25%) -->
+          <div style="width: 320px;" class="flex flex-col gap-4 ml-4">
+
+            <!-- PANEL INFO -->
+            <div class="flex-1 p-4 rounded-xl"
+                style="background: ${
+                  window.elementSdk?.config?.surface_color ||
+                  defaultConfig.surface_color
+                };">
+              <h3 class="font-bold text-lg mb-2"
+                  style="color: ${
+                    window.elementSdk?.config?.text_color ||
+                    defaultConfig.text_color
+                  };">
+                Instruksi Permainan
+              </h3>
+              <div id="infoPanel"
+                  style="font-size: 13px; opacity: 0.9;">
+              </div>
+            </div>
+
+            <!-- PANEL D-PAD -->
+            <div class="p-4 rounded-xl flex justify-center"
+                style="background: ${
+                  window.elementSdk?.config?.surface_color ||
+                  defaultConfig.surface_color
+                };">
+              <div class="dpad">
+                <div></div>
+                <button class="dpad-btn" data-dir="up">▲</button>
+                <div></div>
+                <button class="dpad-btn" data-dir="left">◀</button>
+                <div class="dpad-center"></div>
+                <button class="dpad-btn" data-dir="right">▶</button>
+                <div></div>
+                <button class="dpad-btn" data-dir="down">▼</button>
+                <div></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      `;
+
+        updateInfoPanel();
+        renderMaze(currentMazeSize, currentCellSize);
+        setupKeyboardControls();
+
+        const backBtn = document.getElementById("backToAlgoBtn");
+        if (backBtn) {
+          backBtn.addEventListener("click", () => {
+            if (timerInterval) clearInterval(timerInterval);
+            gameState.sortingPhase = false;
+            gameState.sortingInitialized = false;
+            currentScreen = "algorithm";
+            render();
+          });
+        }
+
+        let holdInterval = null;
+
+        document.querySelectorAll(".dpad-btn").forEach((btn) => {
+          btn.addEventListener("mousedown", () => {
+            const dir = btn.dataset.dir;
+            window.movePlayer(dir);
+            holdInterval = setInterval(() => {
+              window.movePlayer(dir);
+            }, 150);
+          });
+
+          btn.addEventListener("mouseup", () => {
+            if (holdInterval) {
+              clearInterval(holdInterval);
+              holdInterval = null;
+            }
+          });
+
+          btn.addEventListener("mouseleave", () => {
+            if (holdInterval) {
+              clearInterval(holdInterval);
+              holdInterval = null;
+            }
+          });
+
+          btn.addEventListener("touchstart", (e) => {
+            e.preventDefault();
+            const dir = btn.dataset.dir;
+            window.movePlayer(dir);
+            holdInterval = setInterval(() => {
+              window.movePlayer(dir);
+            }, 150);
+          });
+
+          btn.addEventListener("touchend", () => {
+            if (holdInterval) {
+              clearInterval(holdInterval);
+              holdInterval = null;
+            }
+          });
+        });
+      }
+
+      function updateInfoPanel() {
+        const infoPanel = document.getElementById("infoPanel");
+        if (!infoPanel) return;
+
+        infoPanel.innerHTML = `
+        <p style="color: white; font-weight: bold; font-size: 14px; margin-bottom:6px;">
+          Tujuan:
+        </p>
+
+        <ul style="margin-left:18px; color: white; font-size: 14px; line-height:1.6;">
+          <li>Kumpulkan semua data angka.</li>
+          <li>Hindari dinding labirin.</li>
+          <li>Capai titik akhir.</li>
+        </ul>
+
+        <hr style="margin:12px 0; opacity:0.3;">
+
+        <p style="color: white; font-weight: bold; font-size: 14px;">
+          Progress:
+        </p>
+
+        <p style="color: white; font-size: 14px; margin-bottom:10px;">
+          ${gameState.collectedData.length} dari ${dataPositions.length}
+        </p>
+
+        <hr style="margin:12px 0; opacity:0.3;">
+
+        <p style="color: white; font-weight: bold; font-size: 14px; margin-bottom:6px;">
+          Data Terkumpul:
+        </p>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          ${
+            gameState.collectedData.length === 0
+              ? `<span style="color:white; opacity:0.6; font-size:16px;">Belum ada</span>`
+              : gameState.collectedData
+                  .map((val) => {
+                    const dataColor =
+                      window.elementSdk?.config?.primary_action_color ||
+                      defaultConfig.primary_action_color;
+
+                    return `
+                      <div style="
+                        padding:5px 9px;
+                        background:${dataColor};
+                        color:white;
+                        border-radius:8px;
+                        font-size:14px;
+                        font-weight:bold;">
+                        ${val}
+                      </div>
+                    `;
+                  })
+                  .join("")
+          }
+        </div>
+      `;
+      }
+
+      function renderSortingGame() {
+        const app = document.getElementById("app");
+        const algoName = algorithms.find(
+          (a) => a.id === gameState.algorithm,
+        ).name;
+
+        if (!gameState.sortingInitialized) {
+          gameState.sortingInitialized = true;
+          gameState.mistakes = 0;
+          gameState.maxMistakes = 5;
+          gameState.moves = 0;
+          gameState.time = 0;
+
+          gameState.displayedData = [...gameState.collectedData].sort(
+            () => Math.random() - 0.5,
+          );
+
+          if (gameState.algorithm === "insertion_sort") {
+            gameState.unsortedPool = [...gameState.displayedData];
+            gameState.sortedArray = [];
+          } else if (gameState.algorithm === "merge_sort") {
+            gameState.unsortedPool = [...gameState.displayedData];
+            gameState.leftGroup = [];
+            gameState.rightGroup = [];
+            gameState.sortedArray = [];
+            gameState.divisionPhase = true;
+          } else if (gameState.algorithm === "quick_sort") {
+            gameState.unsortedPool = [...gameState.displayedData];
+            gameState.selectedPivot = null;
+            gameState.leftPartition = [];
+            gameState.rightPartition = [];
+            gameState.sortedArray = [];
+            gameState.partitionPhase = true;
+          }
+        }
+
+        let sortingHint = "";
+        let systemRules = "";
+
+        if (gameState.algorithm === "insertion_sort") {
+          systemRules = `
+          <strong>Cara Kerja <em>Insertion Sort</em>:</strong><br>
+          • Klik data dari "Data <em>Pool<em>" secara berurutan<br>
+          • Setiap data yang diklik akan disisipkan ke "<em>Array</em> Terurut"<br>
+          • Data akan otomatis disisipkan ke posisi yang tepat (<em>ascending</em>)<br>
+          • Lanjutkan sampai semua data masuk ke <em>array</em> terurut
+        `;
+          sortingHint = `<em>Insertion Sort</em> menyisipkan elemen satu per satu ke posisi yang tepat.`;
+        } else if (gameState.algorithm === "merge_sort") {
+          if (gameState.divisionPhase) {
+            systemRules = `
+            <strong>Fase 1: Pembagian Data (Divide)</strong><br>
+            • Bagi ${gameState.displayedData.length} data menjadi 2 grup (kiri & kanan)<br>
+            • Klik data dari <em>pool</em> untuk masukkan ke grup kiri atau kanan<br>
+            • Jumlah setiap grup harus seimbang (selisih maksimal 1)<br>
+            • Klik "Cek Pembagian" setelah selesai membagi
+          `;
+          } else {
+            systemRules = `
+            <strong>Fase 2: <em>Merge dan Sorting</em></strong><br>
+            • Klik data dari DEPAN grup kiri atau kanan<br>
+            • Pilih data terkecil dari kedua grup<br>
+            • Data akan masuk ke "Hasil <em>Merge</em>" secara terurut <em>ascending</em><br>
+            • Lanjutkan sampai semua data ter-merge
+          `;
+          }
+          sortingHint = `<em>Merge Sort</em>: Bagi data, lalu gabungkan secara terurut.`;
+        } else {
+          if (gameState.partitionPhase) {
+            systemRules = `
+            <strong>Fase 1: Pilih Pivot & Partisi</strong><br>
+            • Klik SATU data dari <em>pool</em> sebagai pivot<br>
+            • Bagi data lain: < pivot ke kiri, > pivot ke kanan<br>
+            • Klik data lain untuk masukkan ke partisi kiri/kanan<br>
+            • Klik "Cek Partisi" setelah selesai
+          `;
+          } else {
+            systemRules = `
+            <strong>Fase 2: Hasil Partisi</strong><br>
+            • Lihat hasil partisi: Kiri | Pivot | Kanan<br>
+            • Partisi kiri berisi nilai < pivot<br>
+            • Partisi kanan berisi nilai > pivot<br>
+            • Selesai! Klik "Selesai" untuk lanjut
+          `;
+          }
+          sortingHint = `<em>Quick Sort</em>: Pilih pivot, lalu partisi data berdasarkan pivot.`;
+        }
+
+        app.innerHTML = `
+        <div class="w-full h-full flex items-center justify-center px-4 py-3" style="background: linear-gradient(135deg, ${
+          window.elementSdk?.config?.background_color ||
+          defaultConfig.background_color
+        } 0%, ${
+          window.elementSdk?.config?.surface_color ||
+          defaultConfig.surface_color
+        } 100%); overflow-y: auto;">
+          <div class="w-full max-w-6xl my-4">
+            <div class="text-center mb-3">
+              <h1 class="text-2xl font-bold mb-2" style="color: ${
+                window.elementSdk?.config?.text_color ||
+                defaultConfig.text_color
+              };">
+                🎯 <em>Mini Game</em>: ${algoName}
+              </h1>
+              
+              <div class="mb-3 p-3 rounded-xl text-left" style="background: rgba(102, 126, 234, 0.15); border: 2px solid ${
+                window.elementSdk?.config?.primary_action_color ||
+                defaultConfig.primary_action_color
+              };">
+                <h3 class="text-base font-bold mb-1" style="color: ${
+                  window.elementSdk?.config?.primary_action_color ||
+                  defaultConfig.primary_action_color
+                };">
+                  💡 ${sortingHint}
+                </h3>
+                <p class="text-sm leading-relaxed" style="color: ${
+                  window.elementSdk?.config?.text_color ||
+                  defaultConfig.text_color
+                }; opacity: 0.95;">
+                  ${systemRules}
+                </p>
+              </div>
+              
+              <div id="statusMessage" class="mb-2 p-2 rounded-lg text-sm font-bold" style="display: none;"></div>
+              
+              <div class="flex justify-center gap-4 mb-2 flex-wrap">
+                
+                <div class="px-3 py-1 rounded-lg text-sm" style="background: ${
+                  window.elementSdk?.config?.surface_color ||
+                  defaultConfig.surface_color
+                };">
+                  <span style="color: ${
+                    window.elementSdk?.config?.text_color ||
+                    defaultConfig.text_color
+                  };">
+                    🎯 Langkah: <span id="moveCounter" class="font-bold">${
+                      gameState.moves
+                    }</span>
+                  </span>
+                </div>
+                <div class="px-3 py-1 rounded-lg text-sm" style="background: ${
+                  window.elementSdk?.config?.surface_color ||
+                  defaultConfig.surface_color
+                };">
+                  <span style="color: ${
+                    window.elementSdk?.config?.text_color ||
+                    defaultConfig.text_color
+                  };">
+                    ❌ Kesalahan: <span id="mistakeCounter" class="font-bold" style="color: #ef4444;">${
+                      gameState.mistakes
+                    }/${gameState.maxMistakes}</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+            
+            ${renderAlgorithmInterface()}
+            
+            <div class="flex justify-center gap-3 mt-3 flex-wrap">
+              ${renderActionButtons()}
+            </div>
+          </div>
+        </div>
+      `;
+
+        setupSortingGame();
+
+        if (!sortingTimer) {
+          sortingTimer = setInterval(() => {
+            gameState.time++;
+            const timerEl = document.getElementById("sortTimer");
+            if (timerEl) timerEl.textContent = gameState.time;
+          }, 1000);
+        }
+      }
+
+      function renderAlgorithmInterface() {
+        if (gameState.algorithm === "insertion_sort") {
+          return `
+          <div class="space-y-3">
+            <div class="p-3 rounded-xl" style="background: ${
+              window.elementSdk?.config?.surface_color ||
+              defaultConfig.surface_color
+            };">
+              <h3 class="text-sm font-bold mb-2" style="color: ${
+                window.elementSdk?.config?.text_color ||
+                defaultConfig.text_color
+              };">
+                📦 Data <em>Pool</em> (Klik untuk sisipkan ke <em>array</em>)
+              </h3>
+              <div id="dataPool" class="flex gap-2 flex-wrap min-h-[60px] p-2 rounded-lg" style="background: rgba(0,0,0,0.1);">
+                ${gameState.unsortedPool
+                  .map(
+                    (val, idx) => `
+                  <div class="data-card clickable" data-value="${val}" data-index="${idx}" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 12px 16px; border-radius: 8px; font-weight: bold; font-size: 18px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.2); transition: all 0.2s; user-select: none;">
+                    ${val}
+                  </div>
+                `,
+                  )
+                  .join("")}
+                ${
+                  gameState.unsortedPool.length === 0
+                    ? `<span style="color: ${
+                        window.elementSdk?.config?.text_color ||
+                        defaultConfig.text_color
+                      }; opacity: 0.5; font-size: 14px;">Semua data sudah disisipkan</span>`
+                    : ""
+                }
+              </div>
+            </div>
+            
+            <div class="p-3 rounded-xl" style="background: ${
+              window.elementSdk?.config?.surface_color ||
+              defaultConfig.surface_color
+            };">
+              <h3 class="text-sm font-bold mb-2" style="color: ${
+                window.elementSdk?.config?.text_color ||
+                defaultConfig.text_color
+              };">
+                ✅ <em>Array</em> Terurut (<em>Ascending</em>)
+              </h3>
+              <div id="sortedArray" class="flex gap-2 min-h-[80px] p-3 rounded-lg items-center" style="background: rgba(16, 185, 129, 0.1); border: 2px dashed ${
+                window.elementSdk?.config?.primary_action_color ||
+                defaultConfig.primary_action_color
+              };">
+                ${
+                  gameState.sortedArray.length === 0
+                    ? `<span style="color: ${
+                        window.elementSdk?.config?.text_color ||
+                        defaultConfig.text_color
+                      }; opacity: 0.5; font-size: 14px;">Kosong - klik data untuk sisipkan</span>`
+                    : gameState.sortedArray
+                        .map(
+                          (val) =>
+                            `<div class="data-card" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 12px 16px; border-radius: 8px; font-weight: bold; font-size: 18px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">${val}</div>`,
+                        )
+                        .join("")
+                }
+              </div>
+            </div>
+          </div>
+        `;
+        } else if (gameState.algorithm === "merge_sort") {
+          if (gameState.divisionPhase) {
+            return `
+            <div class="space-y-3">
+              <div class="p-3 rounded-xl" style="background: ${
+                window.elementSdk?.config?.surface_color ||
+                defaultConfig.surface_color
+              };">
+                <h3 class="text-sm font-bold mb-2" style="color: ${
+                  window.elementSdk?.config?.text_color ||
+                  defaultConfig.text_color
+                };">
+                  📦 Data <em>Pool</em> (Klik, lalu pilih grup kiri/kanan)
+                </h3>
+                <div id="dataPool" class="flex gap-2 flex-wrap min-h-[60px] p-2 rounded-lg" style="background: rgba(0,0,0,0.1);">
+                  ${gameState.unsortedPool
+                    .map(
+                      (val, idx) => `
+                    <div class="data-card clickable" data-value="${val}" data-index="${idx}" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 12px 16px; border-radius: 8px; font-weight: bold; font-size: 18px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.2); transition: all 0.2s; user-select: none;">
+                      ${val}
+                    </div>
+                  `,
+                    )
+                    .join("")}
+                  ${
+                    gameState.unsortedPool.length === 0
+                      ? `<span style="color: ${
+                          window.elementSdk?.config?.text_color ||
+                          defaultConfig.text_color
+                        }; opacity: 0.5; font-size: 14px;">Semua data sudah dibagi</span>`
+                      : ""
+                  }
+                </div>
+              </div>
+              
+              <div class="grid grid-cols-2 gap-3">
+                <div class="p-3 rounded-xl" style="background: ${
+                  window.elementSdk?.config?.surface_color ||
+                  defaultConfig.surface_color
+                };">
+                  <h3 class="text-sm font-bold mb-2" style="color: ${
+                    window.elementSdk?.config?.text_color ||
+                    defaultConfig.text_color
+                  };">
+                    ⬅️ Grup Kiri (${gameState.leftGroup.length} data)
+                  </h3>
+                  <div id="leftGroup" class="flex gap-2 flex-wrap min-h-[70px] p-2 rounded-lg" style="background: rgba(59, 130, 246, 0.1); border: 2px solid #3b82f6;">
+                    ${
+                      gameState.leftGroup.length === 0
+                        ? `<span style="color: ${
+                            window.elementSdk?.config?.text_color ||
+                            defaultConfig.text_color
+                          }; opacity: 0.4; font-size: 12px;">Kosong</span>`
+                        : gameState.leftGroup
+                            .map(
+                              (val) =>
+                                `<div class="data-card" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 10px 14px; border-radius: 6px; font-weight: bold; font-size: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">${val}</div>`,
+                            )
+                            .join("")
+                    }
+                  </div>
+                </div>
+                
+                <div class="p-3 rounded-xl" style="background: ${
+                  window.elementSdk?.config?.surface_color ||
+                  defaultConfig.surface_color
+                };">
+                  <h3 class="text-sm font-bold mb-2" style="color: ${
+                    window.elementSdk?.config?.text_color ||
+                    defaultConfig.text_color
+                  };">
+                    ➡️ Grup Kanan (${gameState.rightGroup.length} data)
+                  </h3>
+                  <div id="rightGroup" class="flex gap-2 flex-wrap min-h-[70px] p-2 rounded-lg" style="background: rgba(168, 85, 247, 0.1); border: 2px solid #a855f7;">
+                    ${
+                      gameState.rightGroup.length === 0
+                        ? `<span style="color: ${
+                            window.elementSdk?.config?.text_color ||
+                            defaultConfig.text_color
+                          }; opacity: 0.4; font-size: 12px;">Kosong</span>`
+                        : gameState.rightGroup
+                            .map(
+                              (val) =>
+                                `<div class="data-card" style="background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%); color: white; padding: 10px 14px; border-radius: 6px; font-weight: bold; font-size: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">${val}</div>`,
+                            )
+                            .join("")
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+          } else {
+            return `
+            <div class="space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div class="p-3 rounded-xl" style="background: ${
+                  window.elementSdk?.config?.surface_color ||
+                  defaultConfig.surface_color
+                };">
+                  <h3 class="text-sm font-bold mb-2" style="color: ${
+                    window.elementSdk?.config?.text_color ||
+                    defaultConfig.text_color
+                  };">
+                    ⬅️ Grup Kiri (Klik dari depan)
+                  </h3>
+                  <div id="leftGroup" class="flex gap-2 flex-wrap min-h-[70px] p-2 rounded-lg" style="background: rgba(59, 130, 246, 0.1); border: 2px solid #3b82f6;">
+                    ${
+                      gameState.leftGroup.length === 0
+                        ? `<span style="color: ${
+                            window.elementSdk?.config?.text_color ||
+                            defaultConfig.text_color
+                          }; opacity: 0.4; font-size: 12px;">Kosong</span>`
+                        : gameState.leftGroup
+                            .map(
+                              (val, idx) =>
+                                `<div class="data-card clickable ${
+                                  idx === 0 ? "front-item" : "disabled-item"
+                                }" data-value="${val}" data-index="${idx}" data-source="left" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 10px 14px; border-radius: 6px; font-weight: bold; font-size: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); ${
+                                  idx === 0
+                                    ? "cursor: pointer; border: 2px solid gold;"
+                                    : "opacity: 0.5; cursor: not-allowed;"
+                                }">${val}</div>`,
+                            )
+                            .join("")
+                    }
+                  </div>
+                </div>
+                
+                <div class="p-3 rounded-xl" style="background: ${
+                  window.elementSdk?.config?.surface_color ||
+                  defaultConfig.surface_color
+                };">
+                  <h3 class="text-sm font-bold mb-2" style="color: ${
+                    window.elementSdk?.config?.text_color ||
+                    defaultConfig.text_color
+                  };">
+                    ➡️ Grup Kanan (Klik dari depan)
+                  </h3>
+                  <div id="rightGroup" class="flex gap-2 flex-wrap min-h-[70px] p-2 rounded-lg" style="background: rgba(168, 85, 247, 0.1); border: 2px solid #a855f7;">
+                    ${
+                      gameState.rightGroup.length === 0
+                        ? `<span style="color: ${
+                            window.elementSdk?.config?.text_color ||
+                            defaultConfig.text_color
+                          }; opacity: 0.4; font-size: 12px;">Kosong</span>`
+                        : gameState.rightGroup
+                            .map(
+                              (val, idx) =>
+                                `<div class="data-card clickable ${
+                                  idx === 0 ? "front-item" : "disabled-item"
+                                }" data-value="${val}" data-index="${idx}" data-source="right" style="background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%); color: white; padding: 10px 14px; border-radius: 6px; font-weight: bold; font-size: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); ${
+                                  idx === 0
+                                    ? "cursor: pointer; border: 2px solid gold;"
+                                    : "opacity: 0.5; cursor: not-allowed;"
+                                }">${val}</div>`,
+                            )
+                            .join("")
+                    }
+                  </div>
+                </div>
+              </div>
+              
+              <div class="p-3 rounded-xl" style="background: ${
+                window.elementSdk?.config?.surface_color ||
+                defaultConfig.surface_color
+              };">
+                <h3 class="text-sm font-bold mb-2" style="color: ${
+                  window.elementSdk?.config?.text_color ||
+                  defaultConfig.text_color
+                };">
+                  ✅ Hasil <em>Merge</em> (<em>Ascending</em>)
+                </h3>
+                <div id="mergedArray" class="flex gap-2 min-h-[70px] p-3 rounded-lg items-center" style="background: rgba(16, 185, 129, 0.1); border: 2px dashed ${
+                  window.elementSdk?.config?.primary_action_color ||
+                  defaultConfig.primary_action_color
+                };">
+                  ${
+                    gameState.sortedArray.length === 0
+                      ? `<span style="color: ${
+                          window.elementSdk?.config?.text_color ||
+                          defaultConfig.text_color
+                        }; opacity: 0.5; font-size: 14px;">Kosong - <em>merge</em> dari depan grup</span>`
+                      : gameState.sortedArray
+                          .map(
+                            (val) =>
+                              `<div class="data-card" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; padding: 10px 14px; border-radius: 6px; font-weight: bold; font-size: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">${val}</div>`,
+                          )
+                          .join("")
+                  }
+                </div>
+              </div>
+            </div>
+          `;
+          }
+        } else {
+          if (gameState.partitionPhase) {
+            return `
+            <div class="space-y-3">
+              <div class="p-3 rounded-xl" style="background: ${
+                window.elementSdk?.config?.surface_color ||
+                defaultConfig.surface_color
+              };">
+                <h3 class="text-sm font-bold mb-2" style="color: ${
+                  window.elementSdk?.config?.text_color ||
+                  defaultConfig.text_color
+                };">
+                  📦 Data <em>Pool</em> ${
+                    gameState.selectedPivot === null
+                      ? "(Klik SATU untuk pivot)"
+                      : "(Klik untuk partisi kiri/kanan)"
+                  }
+                </h3>
+                <div id="dataPool" class="flex gap-2 flex-wrap min-h-[60px] p-2 rounded-lg" style="background: rgba(0,0,0,0.1);">
+                  ${gameState.unsortedPool
+                    .map(
+                      (val, idx) => `
+                    <div class="data-card clickable" data-value="${val}" data-index="${idx}" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; padding: 12px 16px; border-radius: 8px; font-weight: bold; font-size: 18px; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.2); transition: all 0.2s; user-select: none;">
+                      ${val}
+                    </div>
+                  `,
+                    )
+                    .join("")}
+                  ${
+                    gameState.unsortedPool.length === 0
+                      ? `<span style="color: ${
+                          window.elementSdk?.config?.text_color ||
+                          defaultConfig.text_color
+                        }; opacity: 0.5; font-size: 14px;">Semua data sudah dipartisi</span>`
+                      : ""
+                  }
+                </div>
+              </div>
+              
+              ${
+                gameState.selectedPivot !== null
+                  ? `
+                <div class="p-3 rounded-xl text-center" style="background: ${
+                  window.elementSdk?.config?.surface_color ||
+                  defaultConfig.surface_color
+                };">
+                  <h3 class="text-sm font-bold mb-2" style="color: ${
+                    window.elementSdk?.config?.text_color ||
+                    defaultConfig.text_color
+                  };">
+                    🎯 Pivot Terpilih
+                  </h3>
+                  <div style="display: inline-block; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; padding: 14px 18px; border-radius: 8px; font-weight: bold; font-size: 22px; box-shadow: 0 4px 8px rgba(0,0,0,0.3); border: 3px solid gold;">
+                    ${gameState.selectedPivot}
+                  </div>
+                </div>
+              `
+                  : ""
+              }
+              
+              ${
+                gameState.selectedPivot !== null
+                  ? `
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="p-3 rounded-xl" style="background: ${
+                    window.elementSdk?.config?.surface_color ||
+                    defaultConfig.surface_color
+                  };">
+                    <h3 class="text-xs font-bold mb-2" style="color: ${
+                      window.elementSdk?.config?.text_color ||
+                      defaultConfig.text_color
+                    };">
+                      ⬅️ Partisi Kiri (< ${gameState.selectedPivot})
+                    </h3>
+                    <div id="leftPartition" class="flex gap-2 flex-wrap min-h-[70px] p-2 rounded-lg" style="background: rgba(59, 130, 246, 0.1); border: 2px solid #3b82f6;">
+                      ${
+                        gameState.leftPartition.length === 0
+                          ? `<span style="color: ${
+                              window.elementSdk?.config?.text_color ||
+                              defaultConfig.text_color
+                            }; opacity: 0.4; font-size: 11px;">Kosong</span>`
+                          : gameState.leftPartition
+                              .map(
+                                (val) =>
+                                  `<div class="data-card" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 10px 14px; border-radius: 6px; font-weight: bold; font-size: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">${val}</div>`,
+                              )
+                              .join("")
+                      }
+                    </div>
+                  </div>
+                  
+                  <div class="p-3 rounded-xl" style="background: ${
+                    window.elementSdk?.config?.surface_color ||
+                    defaultConfig.surface_color
+                  };">
+                    <h3 class="text-xs font-bold mb-2" style="color: ${
+                      window.elementSdk?.config?.text_color ||
+                      defaultConfig.text_color
+                    };">
+                      ➡️ Partisi Kanan (> ${gameState.selectedPivot})
+                    </h3>
+                    <div id="rightPartition" class="flex gap-2 flex-wrap min-h-[70px] p-2 rounded-lg" style="background: rgba(168, 85, 247, 0.1); border: 2px solid #a855f7;">
+                      ${
+                        gameState.rightPartition.length === 0
+                          ? `<span style="color: ${
+                              window.elementSdk?.config?.text_color ||
+                              defaultConfig.text_color
+                            }; opacity: 0.4; font-size: 11px;">Kosong</span>`
+                          : gameState.rightPartition
+                              .map(
+                                (val) =>
+                                  `<div class="data-card" style="background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%); color: white; padding: 10px 14px; border-radius: 6px; font-weight: bold; font-size: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">${val}</div>`,
+                              )
+                              .join("")
+                      }
+                    </div>
+                  </div>
+                </div>
+              `
+                  : ""
+              }
+            </div>
+          `;
+          } else {
+            return `
+            <div class="space-y-3">
+              <div class="p-3 rounded-xl" style="background: ${
+                window.elementSdk?.config?.surface_color ||
+                defaultConfig.surface_color
+              };">
+                <h3 class="text-sm font-bold mb-2 text-center" style="color: ${
+                  window.elementSdk?.config?.text_color ||
+                  defaultConfig.text_color
+                };">
+                  ✅ Hasil Partisi Final (Kiri | Pivot | Kanan)
+                </h3>
+                <div class="flex gap-2 min-h-[70px] p-3 rounded-lg items-center justify-center flex-wrap" style="background: rgba(16, 185, 129, 0.1); border: 2px dashed ${
+                  window.elementSdk?.config?.primary_action_color ||
+                  defaultConfig.primary_action_color
+                };">
+                  ${gameState.leftPartition
+                    .map(
+                      (v) =>
+                        `<div class="data-card" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white; padding: 10px 14px; border-radius: 6px; font-weight: bold; font-size: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">${v}</div>`,
+                    )
+                    .join("")}
+                  <div class="data-card" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; padding: 12px 16px; border-radius: 6px; font-weight: bold; font-size: 18px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); border: 3px solid gold;">${
+                    gameState.selectedPivot
+                  }</div>
+                  ${gameState.rightPartition
+                    .map(
+                      (v) =>
+                        `<div class="data-card" style="background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%); color: white; padding: 10px 14px; border-radius: 6px; font-weight: bold; font-size: 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">${v}</div>`,
+                    )
+                    .join("")}
+                </div>
+              </div>
+            </div>
+          `;
+          }
+        }
+      }
+
+      function renderActionButtons() {
+        if (gameState.algorithm === "insertion_sort") {
+          return `
+          <button id="resetSortBtn" class="px-6 py-2 rounded-xl text-base font-bold transition-all transform hover:scale-105" style="background: ${
+            window.elementSdk?.config?.secondary_action_color ||
+            defaultConfig.secondary_action_color
+          }; color: white; border: none; cursor: pointer;">
+            🔄 Reset
+          </button>
+          <button id="checkSortBtn" class="px-6 py-2 rounded-xl text-base font-bold transition-all transform hover:scale-105" style="background: ${
+            window.elementSdk?.config?.primary_action_color ||
+            defaultConfig.primary_action_color
+          }; color: white; border: none; cursor: pointer;">
+            ✓ Periksa Hasil
+          </button>
+        `;
+        } else if (gameState.algorithm === "merge_sort") {
+          if (gameState.divisionPhase) {
+            return `
+            <button id="resetSortBtn" class="px-6 py-2 rounded-xl text-base font-bold transition-all transform hover:scale-105" style="background: ${
+              window.elementSdk?.config?.secondary_action_color ||
+              defaultConfig.secondary_action_color
+            }; color: white; border: none; cursor: pointer;">
+              🔄 Reset
+            </button>
+            <button id="checkDivisionBtn" class="px-6 py-2 rounded-xl text-base font-bold transition-all transform hover:scale-105" style="background: ${
+              window.elementSdk?.config?.primary_action_color ||
+              defaultConfig.primary_action_color
+            }; color: white; border: none; cursor: pointer;">
+              ✓ Cek Pembagian
+            </button>
+          `;
+          } else {
+            return `
+            <button id="checkSortBtn" class="px-6 py-2 rounded-xl text-base font-bold transition-all transform hover:scale-105" style="background: ${
+              window.elementSdk?.config?.primary_action_color ||
+              defaultConfig.primary_action_color
+            }; color: white; border: none; cursor: pointer;">
+              ✓ Selesai
+            </button>
+          `;
+          }
+        } else {
+          if (gameState.partitionPhase) {
+            return `
+            <button id="resetSortBtn" class="px-6 py-2 rounded-xl text-base font-bold transition-all transform hover:scale-105" style="background: ${
+              window.elementSdk?.config?.secondary_action_color ||
+              defaultConfig.secondary_action_color
+            }; color: white; border: none; cursor: pointer;">
+              🔄 Reset
+            </button>
+            <button id="checkPartitionBtn" class="px-6 py-2 rounded-xl text-base font-bold transition-all transform hover:scale-105" style="background: ${
+              window.elementSdk?.config?.primary_action_color ||
+              defaultConfig.primary_action_color
+            }; color: white; border: none; cursor: pointer;">
+              ✓ Cek Partisi
+            </button>
+          `;
+          } else {
+            return `
+            <button id="finishBtn" class="px-6 py-2 rounded-xl text-base font-bold transition-all transform hover:scale-105" style="background: ${
+              window.elementSdk?.config?.primary_action_color ||
+              defaultConfig.primary_action_color
+            }; color: white; border: none; cursor: pointer;">
+              ✓ Selesai
+            </button>
+          `;
+          }
+        }
+      }
+
+      function setupSortingGame() {
+        if (gameState.algorithm === "insertion_sort") {
+          const dataCards = document.querySelectorAll(
+            "#dataPool .data-card.clickable",
+          );
+          dataCards.forEach((card) => {
+            card.addEventListener("click", () => {
+              const value = parseInt(card.dataset.value);
+              const index = parseInt(card.dataset.index);
+
+              const newArray = [...gameState.sortedArray, value].sort(
+                (a, b) => a - b,
+              );
+              gameState.sortedArray = newArray;
+              gameState.unsortedPool.splice(index, 1);
+              gameState.moves++;
+
+              updateCounters();
+              renderSortingGame();
+              showFeedback(
+                `✓ Data ${value} disisipkan ke posisi yang tepat`,
+                true,
+              );
+            });
+
+            card.addEventListener(
+              "mouseenter",
+              () => (card.style.transform = "scale(1.1)"),
+            );
+            card.addEventListener(
+              "mouseleave",
+              () => (card.style.transform = "scale(1)"),
+            );
+          });
+        } else if (gameState.algorithm === "merge_sort") {
+          if (gameState.divisionPhase) {
+            let selectedData = null;
+
+            const dataCards = document.querySelectorAll(
+              "#dataPool .data-card.clickable",
+            );
+            dataCards.forEach((card) => {
+              card.addEventListener("click", () => {
+                selectedData = {
+                  value: parseInt(card.dataset.value),
+                  index: parseInt(card.dataset.index),
+                };
+
+                showChoiceModal(
+                  "Pilih Grup",
+                  "Masukkan data ini ke grup mana?",
+                  ["⬅️ Grup Kiri", "➡️ Grup Kanan"],
+                  (choice) => {
+                    if (choice === 0) {
+                      gameState.leftGroup.push(selectedData.value);
+                    } else {
+                      gameState.rightGroup.push(selectedData.value);
+                    }
+                    gameState.unsortedPool.splice(selectedData.index, 1);
+                    gameState.moves++;
+                    updateCounters();
+                    renderSortingGame();
+                  },
+                );
+              });
+
+              card.addEventListener(
+                "mouseenter",
+                () => (card.style.transform = "scale(1.1)"),
+              );
+              card.addEventListener(
+                "mouseleave",
+                () => (card.style.transform = "scale(1)"),
+              );
+            });
+          } else {
+            const frontItems = document.querySelectorAll(
+              ".data-card.clickable.front-item",
+            );
+            frontItems.forEach((card) => {
+              card.addEventListener("click", () => {
+                const value = parseInt(card.dataset.value);
+                const source = card.dataset.source;
+
+                const leftFront =
+                  gameState.leftGroup.length > 0
+                    ? gameState.leftGroup[0]
+                    : Infinity;
+                const rightFront =
+                  gameState.rightGroup.length > 0
+                    ? gameState.rightGroup[0]
+                    : Infinity;
+                const smallest = Math.min(leftFront, rightFront);
+
+                if (value !== smallest) {
+                  showFeedback(`❌ Pilih nilai terkecil! (${smallest})`, false);
+                  gameState.mistakes++;
+                  updateCounters();
+                  return;
+                }
+
+                if (source === "left") {
+                  gameState.leftGroup.shift();
+                } else {
+                  gameState.rightGroup.shift();
+                }
+                gameState.sortedArray.push(value);
+                gameState.moves++;
+
+                updateCounters();
+                renderSortingGame();
+                showFeedback(`✓ <em>Merge</em>: ${value} ditambahkan`, true);
+              });
+            });
+          }
+        } else if (gameState.algorithm === "quick_sort") {
+          if (gameState.partitionPhase) {
+            const dataCards = document.querySelectorAll(
+              "#dataPool .data-card.clickable",
+            );
+            dataCards.forEach((card) => {
+              card.addEventListener("click", () => {
+                const value = parseInt(card.dataset.value);
+                const index = parseInt(card.dataset.index);
+
+                if (gameState.selectedPivot === null) {
+                  gameState.selectedPivot = value;
+                  gameState.unsortedPool.splice(index, 1);
+                  gameState.moves++;
+                  updateCounters();
+                  renderSortingGame();
+                  showFeedback(`🎯 Pivot ${value} terpilih`, true);
+                } else {
+                  showChoiceModal(
+                    "Pilih Partisi",
+                    `Data ${value} vs Pivot ${gameState.selectedPivot}`,
+                    ["⬅️ Kiri (<)", "➡️ Kanan (>)"],
+                    (choice) => {
+                      const isCorrect =
+                        (choice === 0 && value <= gameState.selectedPivot) ||
+                        (choice === 1 && value > gameState.selectedPivot);
+
+                      if (!isCorrect) {
+                        showFeedback(
+                          `❌ Salah! ${value} ${
+                            value <= gameState.selectedPivot ? "≤" : ">"
+                          } ${gameState.selectedPivot}`,
+                          false,
+                        );
+                        gameState.mistakes++;
+                        updateCounters();
+                        return;
+                      }
+
+                      if (choice === 0) {
+                        gameState.leftPartition.push(value);
+                      } else {
+                        gameState.rightPartition.push(value);
+                      }
+                      gameState.unsortedPool.splice(index, 1);
+                      gameState.moves++;
+                      updateCounters();
+                      renderSortingGame();
+                      showFeedback(`✓ Partisi benar`, true);
+                    },
+                  );
+                }
+              });
+
+              card.addEventListener(
+                "mouseenter",
+                () => (card.style.transform = "scale(1.1)"),
+              );
+              card.addEventListener(
+                "mouseleave",
+                () => (card.style.transform = "scale(1)"),
+              );
+            });
+          }
+        }
+
+        const resetBtn = document.getElementById("resetSortBtn");
+        if (resetBtn) {
+          resetBtn.addEventListener("click", () => {
+            gameState.sortingInitialized = false;
+            if (sortingTimer) clearInterval(sortingTimer);
+            sortingTimer = null;
+            renderSortingGame();
+          });
+        }
+
+        const checkSortBtn = document.getElementById("checkSortBtn");
+        if (checkSortBtn) {
+          checkSortBtn.addEventListener("click", () => {
+            if (sortingTimer) clearInterval(sortingTimer);
+
+            let isCorrect = false;
+            let feedback = "";
+
+            if (gameState.algorithm === "insertion_sort") {
+              isCorrect =
+                gameState.unsortedPool.length === 0 &&
+                gameState.sortedArray.every(
+                  (val, idx, arr) => idx === 0 || val >= arr[idx - 1],
+                );
+              feedback = isCorrect
+                ? "Sempurna! <em>Array</em> terurut dengan benar!"
+                : "<em>Array</em> belum terurut sempurna!";
+            } else if (gameState.algorithm === "merge_sort") {
+              isCorrect =
+                gameState.leftGroup.length === 0 &&
+                gameState.rightGroup.length === 0 &&
+                gameState.sortedArray.every(
+                  (val, idx, arr) => idx === 0 || val >= arr[idx - 1],
+                );
+              feedback = isCorrect
+                ? "Sempurna! <em>Merge</em> berhasil!"
+                : "<em>Merge</em> belum selesai!";
+            }
+
+            const scoreGain = isCorrect
+              ? Math.max(50, 150 - gameState.time - gameState.mistakes * 20)
+              : 0;
+            if (isCorrect) gameState.score += scoreGain;
+
+            showModalWithVisualization(isCorrect, feedback, scoreGain);
+          });
+        }
+
+        const checkDivisionBtn = document.getElementById("checkDivisionBtn");
+        if (checkDivisionBtn) {
+          checkDivisionBtn.addEventListener("click", () => {
+            if (gameState.unsortedPool.length > 0) {
+              showStatus("❌ Masih ada data yang belum dibagi!", false);
+              return;
+            }
+
+            const diff = Math.abs(
+              gameState.leftGroup.length - gameState.rightGroup.length,
+            );
+
+            if (diff > 1) {
+              showStatus(
+                "❌ Pembagian tidak seimbang! Reset otomatis...",
+                false,
+              );
+              gameState.mistakes++;
+              updateCounters();
+              setTimeout(() => {
+                gameState.unsortedPool = [...gameState.displayedData];
+                gameState.leftGroup = [];
+                gameState.rightGroup = [];
+                renderSortingGame();
+              }, 1500);
+              return;
+            }
+
+            gameState.leftGroup.sort((a, b) => a - b);
+            gameState.rightGroup.sort((a, b) => a - b);
+            gameState.divisionPhase = false;
+            showStatus(
+              "✅ Pembagian benar! Lanjutkan ke <em>merge</em>...",
+              true,
+            );
+            setTimeout(() => renderSortingGame(), 1500);
+          });
+        }
+
+        const checkPartitionBtn = document.getElementById("checkPartitionBtn");
+        if (checkPartitionBtn) {
+          checkPartitionBtn.addEventListener("click", () => {
+            if (gameState.selectedPivot === null) {
+              showStatus("❌ Pilih pivot terlebih dahulu!", false);
+              return;
+            }
+
+            if (gameState.unsortedPool.length > 0) {
+              showStatus("❌ Masih ada data yang belum dipartisi!", false);
+              return;
+            }
+
+            const leftCorrect = gameState.leftPartition.every(
+              (v) => v <= gameState.selectedPivot,
+            );
+            const rightCorrect = gameState.rightPartition.every(
+              (v) => v > gameState.selectedPivot,
+            );
+
+            if (!leftCorrect || !rightCorrect) {
+              showStatus("❌ Partisi salah! Reset otomatis...", false);
+              gameState.mistakes++;
+              updateCounters();
+              setTimeout(() => {
+                gameState.unsortedPool = [...gameState.displayedData];
+                gameState.selectedPivot = null;
+                gameState.leftPartition = [];
+                gameState.rightPartition = [];
+                renderSortingGame();
+              }, 1500);
+              return;
+            }
+
+            gameState.partitionPhase = false;
+            showStatus("✅ Partisi benar! Lihat hasilnya...", true);
+            setTimeout(() => renderSortingGame(), 1500);
+          });
+        }
+
+        const finishBtn = document.getElementById("finishBtn");
+        if (finishBtn) {
+          finishBtn.addEventListener("click", () => {
+            if (sortingTimer) clearInterval(sortingTimer);
+            const scoreGain = Math.max(
+              50,
+              150 - gameState.time - gameState.mistakes * 20,
+            );
+            gameState.score += scoreGain;
+            showModalWithVisualization(
+              true,
+              "Partisi <em>Quick Sort</em> berhasil!",
+              scoreGain,
+            );
+          });
+        }
+      }
+
+      function renderKeyboard() {
+        const container = document.getElementById("keyboardContainer");
+
+        const rows = [
+          ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+          ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+          ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
+          ["CAPS", "Z", "X", "C", "V", "B", "N", "M", "DEL"],
+          ["SPACE", "TUTUP"],
+        ];
+
+        container.innerHTML = `
+        <div class="keyboard">
+          ${rows
+            .map(
+              (row) => `
+            <div class="flex gap-1 mb-1 justify-center">
+              ${row
+                .map((key) => {
+                  let width = "flex-1 min-w-[30px]";
+                  if (key === "SPACE") width = "flex-[4]";
+                  if (key === "CAPS" || key === "TUTUP") width = "flex-[1.5]";
+
+                  return `
+                  <button class="key ${
+                    ["CAPS", "SPACE", "TUTUP", "DEL"].includes(key)
+                      ? "special"
+                      : ""
+                  } ${width}" data-key="${key}">
+                    ${key}
+                  </button>
+                `;
+                })
+                .join("")}
+            </div>
+          `,
+            )
+            .join("")}
+        </div>
+      `;
+
+        container.querySelectorAll(".key").forEach((key) => {
+          key.addEventListener("click", () => handleKeyPress(key.dataset.key));
+        });
+      }
+
+      function handleKeyPress(key) {
+        const input = document.getElementById("playerNameInput");
+
+        if (key === "DEL") {
+          playerName = playerName.slice(0, -1);
+        } else if (key === "SPACE") {
+          playerName += " ";
+        } else if (key === "CAPS") {
+          capsLock = !capsLock;
+          renderKeyboard();
+          return;
+        } else if (key === "TUTUP") {
+          document.getElementById("keyboardContainer").classList.add("hidden");
+          return;
+        } else if (playerName.length < 20) {
+          playerName += capsLock ? key.toUpperCase() : key.toLowerCase();
+        }
+
+        input.value = playerName;
+
+        const startBtn = document.getElementById("startBtn");
+        if (playerName.trim() !== "") {
+          startBtn.disabled = false;
+          startBtn.classList.remove("opacity-50", "cursor-not-allowed");
+          startBtn.classList.add("hover:scale-105");
+          startBtn.onclick = () => {
+            currentScreen = "algorithm";
+            render();
+          };
+        } else {
+          startBtn.disabled = true;
+          startBtn.classList.add("opacity-50", "cursor-not-allowed");
+          startBtn.classList.remove("hover:scale-105");
+          startBtn.onclick = null;
+        }
+      }
+
+      function startGame() {
+        const baseSizes = [11, 13, 15, 17, 19];
+        const mazeSize = baseSizes[Math.min(gameState.level - 1, 4)];
+
+        maze = generateMaze(mazeSize);
+        dataPositions = placeDataItems(maze);
+        playerPosition = { x: 0, y: 0 };
+        gameState.collectedData = [];
+        gameState.collectedDataIds = []; // Inisialisasi <em>array</em> ID untuk <em>tracking</em>
+        gameState.time = 0;
+        gameState.sortingPhase = false;
+
+        if (timerInterval) clearInterval(timerInterval);
+        if (sortingTimer) clearInterval(sortingTimer);
+
+        timerInterval = setInterval(() => {
+          gameState.time++;
+          const timerEl = document.getElementById("timer");
+          if (timerEl) timerEl.textContent = gameState.time;
+        }, 1000);
+      }
+
+      function renderMaze(mazeSize, cellSize) {
+        const container = document.getElementById("mazeContainer");
+        if (!container) return;
+
+        container.innerHTML = "";
+
+        const allDataCollected =
+          gameState.collectedData.length === dataPositions.length &&
+          dataPositions.length > 0;
+
+        maze.forEach((row, y) => {
+          row.forEach((cell, x) => {
+            const cellDiv = document.createElement("div");
+            cellDiv.className = "maze-cell";
+            cellDiv.style.width = `${cellSize}px`;
+            cellDiv.style.height = `${cellSize}px`;
+            cellDiv.style.background = cell === 1 ? "#334155" : "#64748b";
+            cellDiv.style.borderRadius = "4px";
+            cellDiv.style.position = "relative";
+
+            if (x === playerPosition.x && y === playerPosition.y) {
+              const player = document.createElement("div");
+              player.className = "player";
+              player.innerHTML = characters[selectedCharacter].svg;
+              cellDiv.appendChild(player);
+            }
+
+            if (x === maze.length - 1 && y === maze.length - 1) {
+              const goal = document.createElement("div");
+              goal.className = "goal";
+              if (!allDataCollected) {
+                goal.style.background =
+                  "linear-gradient(135deg, #6b7280 0%, #4b5563 100%)";
+                goal.style.opacity = "0.4";
+                goal.style.animation = "none";
+              }
+              cellDiv.appendChild(goal);
+
+              const indicator = document.createElement("div");
+              indicator.style.position = "absolute";
+              indicator.style.top = "50%";
+              indicator.style.left = "50%";
+              indicator.style.transform = "translate(-50%, -50%)";
+              indicator.style.color = "white";
+              indicator.style.fontWeight = "bold";
+              indicator.style.fontSize = "10px";
+              indicator.style.textAlign = "center";
+              indicator.style.pointerEvents = "none";
+              indicator.style.zIndex = "10";
+              indicator.textContent = allDataCollected ? "🎯" : "🔒";
+              cellDiv.appendChild(indicator);
+            }
+
+            // Cek data berdasarkan ID unik, bukan nilai
+            const dataItem = dataPositions.find((d) => d.x === x && d.y === y);
+            if (dataItem && cell === 0) {
+              // Gunakan ID untuk pengecekan apakah sudah dikumpulkan
+              const isCollected =
+                gameState.collectedDataIds &&
+                gameState.collectedDataIds.includes(dataItem.id);
+
+              if (!isCollected) {
+                const data = document.createElement("div");
+                data.style.position = "absolute";
+                data.style.top = "50%";
+                data.style.left = "50%";
+                data.style.transform = "translate(-50%, -50%)";
+                data.style.background =
+                  "linear-gradient(135deg, #f59e0b 0%, #d97706 100%)";
+                data.style.color = "white";
+                data.style.borderRadius = "6px";
+                data.style.padding = "4px 8px";
+                data.style.fontSize = "13px";
+                data.style.fontWeight = "bold";
+                data.style.boxShadow = "0 2px 4px rgba(0,0,0,0.3)";
+                data.style.zIndex = "5";
+                data.textContent = dataItem.value;
+                data.dataset.dataId = dataItem.id;
+                cellDiv.appendChild(data);
+              }
+            }
+
+            container.appendChild(cellDiv);
+          });
+        });
+      }
+
+      function setupKeyboardControls() {
+        document.removeEventListener("keydown", handleKeyDown);
+        document.addEventListener("keydown", handleKeyDown);
+      }
+
+      function handleKeyDown(e) {
+        if (currentScreen !== "game" || gameState.sortingPhase) return;
+
+        const keyMap = {
+          ArrowUp: "up",
+          ArrowDown: "down",
+          ArrowLeft: "left",
+          ArrowRight: "right",
+          w: "up",
+          W: "up",
+          s: "down",
+          S: "down",
+          a: "left",
+          A: "left",
+          d: "right",
+          D: "right",
+        };
+
+        const dir = keyMap[e.key];
+        if (dir) {
+          e.preventDefault();
+          window.movePlayer(dir);
+        }
+      }
+
+      window.movePlayer = function (direction) {
+        if (gameState.sortingPhase) return;
+
+        const moves = {
+          up: { x: 0, y: -1 },
+          down: { x: 0, y: 1 },
+          left: { x: -1, y: 0 },
+          right: { x: 1, y: 0 },
+        };
+
+        const move = moves[direction];
+        const newX = playerPosition.x + move.x;
+        const newY = playerPosition.y + move.y;
+
+        if (
+          newX >= 0 &&
+          newX < maze.length &&
+          newY >= 0 &&
+          newY < maze.length &&
+          maze[newY][newX] === 0
+        ) {
+          playerPosition.x = newX;
+          playerPosition.y = newY;
+
+          // Cek apakah ada data di posisi ini menggunakan ID unik
+          const dataItem = dataPositions.find(
+            (d) => d.x === newX && d.y === newY,
+          );
+          if (dataItem) {
+            // Inisialisasi <em>array</em> ID jika belum ada
+            if (!gameState.collectedDataIds) {
+              gameState.collectedDataIds = [];
+            }
+
+            // Cek apakah data ini sudah dikumpulkan berdasarkan ID
+            if (!gameState.collectedDataIds.includes(dataItem.id)) {
+              // Tambahkan ID ke daftar yang sudah dikumpulkan
+              gameState.collectedDataIds.push(dataItem.id);
+              // Tambahkan nilai ke collectedData
+              gameState.collectedData.push(dataItem.value);
+              updateInfoPanel();
+              gameState.score += 10;
+
+              const collectedCountEl =
+                document.getElementById("collectedCount");
+              if (collectedCountEl) {
+                collectedCountEl.textContent = gameState.collectedData.length;
+              }
+
+              const collectedDiv = document.getElementById("collectedData");
+              if (collectedDiv) {
+                collectedDiv.innerHTML = gameState.collectedData
+                  .map(
+                    (val) =>
+                      `<div class="data-item text-center text-sm">${val}</div>`,
+                  )
+                  .join("");
+              }
+            }
+          }
+
+          const allDataCollected =
+            gameState.collectedData.length === dataPositions.length &&
+            dataPositions.length > 0;
+          if (
+            newX === maze.length - 1 &&
+            newY === maze.length - 1 &&
+            allDataCollected
+          ) {
+            clearInterval(timerInterval);
+            gameState.sortingPhase = true;
+            gameState.time = 0;
+            setTimeout(() => {
+              render();
+            }, 200);
+            return;
+          }
+
+          renderMaze(currentMazeSize, currentCellSize);
+        }
+      };
+
+      function resetGame() {
+        gameState = {
+          level: 1,
+          score: 0,
+          time: 0,
+          collectedData: [],
+          algorithm: "merge_sort",
+          maxLevels: 5,
+          sortingPhase: false,
+        };
+        if (timerInterval) clearInterval(timerInterval);
+        if (sortingTimer) clearInterval(sortingTimer);
+      }
+
+      async function onConfigChange(config) {
+        render();
+      }
+
+      function mapToCapabilities(config) {
+        return {
+          recolorables: [
+            {
+              get: () =>
+                config.background_color || defaultConfig.background_color,
+              set: (value) => {
+                config.background_color = value;
+                window.elementSdk.setConfig({ background_color: value });
+              },
+            },
+            {
+              get: () => config.surface_color || defaultConfig.surface_color,
+              set: (value) => {
+                config.surface_color = value;
+                window.elementSdk.setConfig({ surface_color: value });
+              },
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              },
+            },
+            {
+              get: () =>
+                config.primary_action_color ||
+                defaultConfig.primary_action_color,
+              set: (value) => {
+                config.primary_action_color = value;
+                window.elementSdk.setConfig({ primary_action_color: value });
+              },
+            },
+            {
+              get: () =>
+                config.secondary_action_color ||
+                defaultConfig.secondary_action_color,
+              set: (value) => {
+                config.secondary_action_color = value;
+                window.elementSdk.setConfig({ secondary_action_color: value });
+              },
+            },
+          ],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined,
+        };
+      }
+
+      function mapToEditPanelValues(config) {
+        return new Map([
+          ["game_title", config.game_title || defaultConfig.game_title],
+          [
+            "intro_question",
+            config.intro_question || defaultConfig.intro_question,
+          ],
+          [
+            "start_button_text",
+            config.start_button_text || defaultConfig.start_button_text,
+          ],
+        ]);
+      }
+
+      if (window.elementSdk) {
+        window.elementSdk.init({
+          defaultConfig,
+          onConfigChange,
+          mapToCapabilities,
+          mapToEditPanelValues,
+        });
+      }
+
+      render();
+    </script>
+    <script>
+      (function () {
+        function c() {
+          var b = a.contentDocument || a.contentWindow.document;
+          if (b) {
+            var d = b.createElement("script");
+            d.innerHTML =
+              "window.__CF$cv$params={r:'9ba13bc0a491ab44',t:'MTc2Nzc2NTYxMi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";
+            b.getElementsByTagName("head")[0].appendChild(d);
+          }
+        }
+        if (document.body) {
+          var a = document.createElement("iframe");
+          a.height = 1;
+          a.width = 1;
+          a.style.position = "absolute";
+          a.style.top = 0;
+          a.style.left = 0;
+          a.style.border = "none";
+          a.style.visibility = "hidden";
+          document.body.appendChild(a);
+          if ("loading" !== document.readyState) c();
+          else if (window.addEventListener)
+            document.addEventListener("DOMContentLoaded", c);
+          else {
+            var e = document.onreadystatechange || function () {};
+            document.onreadystatechange = function (b) {
+              e(b);
+              "loading" !== document.readyState &&
+                ((document.onreadystatechange = e), c());
+            };
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>
